@@ -136,3 +136,12 @@ subpasta sem ajustar o caminho em `index.html`.
 - Teste confere contra aritmética independente — média analítica, taxa de
   convergência, cobertura — e não contra a própria implementação.
 - Mudança entra por pull request com CI verde.
+
+## Convenções comuns a todos os pipelines
+
+@CONVENCOES-COMUNS.md
+
+Esse arquivo é uma cópia sincronizada de
+https://github.com/jmagomez/convencoes-claude. Não edite a cópia daqui: a
+próxima sincronização a sobrescreve sem avisar. Mude a fonte, e o workflow
+"Sincronizar convenções" traz a mudança de volta.
