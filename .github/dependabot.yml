@@ -10,6 +10,18 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # As faixas deste repositorio sao pisos sem teto (`numpy>=1.24`,
+    # `pandas>=2.0`, ...), entao a versao mais nova JA e permitida e elevar o
+    # piso nao libera nada -- so proibe as anteriores. Com a estrategia padrao
+    # (`increase`), o Dependabot propunha exatamente isso toda semana, e duas
+    # dessas propostas derrubavam a CI por exigir Python mais novo do que o
+    # 3.10 que o README promete: pandas >=3.1.2 (exige 3.11+) e scipy >=1.18.1
+    # (exige 3.12+).
+    #
+    # `increase-if-necessary` so propoe elevar o piso quando a faixa atual de
+    # fato EXCLUI a versao corrigida -- o unico caso em que elevar tem efeito.
+    # Atualizacao de seguranca continua vindo normalmente.
+    versioning-strategy: increase-if-necessary
 
   - package-ecosystem: github-actions
     directory: "/"

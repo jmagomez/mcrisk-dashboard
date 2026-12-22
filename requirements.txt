@@ -8,6 +8,29 @@
 # Fixe as versoes com == se precisar de reprodutibilidade estrita entre
 # maquinas: resultados de MLE e geracao pseudoaleatoria podem variar entre
 # versoes de NumPy/SciPy.
+#
+# POLITICA DO PISO, para nao ser rediscutida todo mes (22/12/2026)
+# ----------------------------------------------------------------
+# Cada piso aqui existe porque o CODIGO precisa dele -- o do streamlit e o
+# exemplo: `width="stretch"` so existe a partir da 1.51.0. Piso NAO e "a
+# versao mais nova".
+#
+# Como nenhuma destas faixas tem teto, a mais nova JA e permitida: com
+# `pandas>=2.0`, um ambiente em Python 3.12 instala pandas 3.1.2 hoje, sem
+# mudar uma linha deste arquivo. Elevar o piso, portanto, nao LIBERA nada --
+# so PROIBE as versoes anteriores. E proibir tem custo medido:
+#
+#   pandas >=3.1.2  -> derruba o job de Python 3.10 (pandas 3 exige 3.11+)
+#   scipy  >=1.18.1 -> derruba 3.10 e 3.11       (scipy 1.18 exige 3.12+)
+#
+# E o README (linha 78) promete "Requer Python 3.10+", promessa que a matriz
+# da CI cobra em 3.10, 3.11 e 3.12. Elevar esses pisos seria quebrar a
+# promessa em troca de nada.
+#
+# Por isso o .github/dependabot.yml deste repositorio usa
+# `versioning-strategy: increase-if-necessary`: o Dependabot passa a propor
+# elevacao de piso somente quando a faixa atual de fato EXCLUI a correcao --
+# que e o unico caso em que elevar piso tem efeito.
 numpy>=1.24
 scipy>=1.10
 pandas>=2.0
