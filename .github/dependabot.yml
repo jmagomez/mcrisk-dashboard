@@ -1,0 +1,33 @@
+version: 2
+
+# Por que `github-actions` importa tanto quanto as bibliotecas: a migracao
+# forcada para Node 24 aposenta o runtime node20 das acoes, e uma acao parada
+# nao quebra no dia em que envelhece -- ela quebra no dia em que o GitHub
+# desliga o runtime, que e um dia que ninguem escolhe.
+updates:
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+
+  # Agrupado de proposito: sem isto, cada semana abriria um PR por pacote do
+  # Playwright, e uma fila de PRs que ninguem le e pior do que nenhuma.
+  - package-ecosystem: npm
+    directory: "/tests-e2e"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      e2e:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
