@@ -9,7 +9,7 @@
 # maquinas: resultados de MLE e geracao pseudoaleatoria podem variar entre
 # versoes de NumPy/SciPy.
 numpy>=1.24
-scipy>=1.10
+scipy>=1.18.1
 pandas>=2.0
 streamlit>=1.51
 plotly>=5.18
