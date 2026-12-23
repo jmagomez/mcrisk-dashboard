@@ -233,12 +233,12 @@ _SPECS: List[DistSpec] = [
         key="normal",
         label="Normal",
         kind="continuous",
-        params=[Param("mu", "media (mu)"), Param("sigma", "desvio-padrao (sigma)")],
+        params=[Param("mu", "média (mu)"), Param("sigma", "desvio-padrão (sigma)")],
         builder=lambda mu, sigma: stats.norm(loc=mu, scale=sigma),
         validator=_positive("sigma"),
         notes=(
             "Suporte infinito nos dois lados: pode gerar valores negativos. "
-            "Cuidado ao usar para quantidades estritamente positivas (precos, "
+            "Cuidado ao usar para quantidades estritamente positivas (preços, "
             "custos, prazos)."
         ),
         reference=(
@@ -248,7 +248,7 @@ _SPECS: List[DistSpec] = [
     ),
     DistSpec(
         key="lognormal_log",
-        label="Lognormal (parametros na escala log)",
+        label="Lognormal (parâmetros na escala log)",
         kind="continuous",
         params=[
             Param("mu_log", "mu de ln(X)"),
@@ -261,9 +261,9 @@ _SPECS: List[DistSpec] = [
     ),
     DistSpec(
         key="lognormal_real",
-        label="Lognormal (media e desvio na escala real)",
+        label="Lognormal (média e desvio na escala real)",
         kind="continuous",
-        params=[Param("media", "media de X"), Param("desvio", "desvio-padrao de X")],
+        params=[Param("media", "média de X"), Param("desvio", "desvio-padrão de X")],
         builder=_lognorm_real_builder,
         validator=_positive("media", "desvio"),
         notes="Converte internamente para a escala log. Equivale ao RiskLognorm.",
@@ -274,9 +274,9 @@ _SPECS: List[DistSpec] = [
         label="Triangular",
         kind="continuous",
         params=[
-            Param("minimo", "minimo"),
-            Param("moda", "mais provavel"),
-            Param("maximo", "maximo"),
+            Param("minimo", "mínimo"),
+            Param("moda", "mais provável"),
+            Param("maximo", "máximo"),
         ],
         builder=_triang_builder,
         validator=lambda p: (
@@ -286,8 +286,8 @@ _SPECS: List[DistSpec] = [
             else ["exige minimo <= moda <= maximo e maximo > minimo"]
         ),
         notes=(
-            "Facil de elicitar, mas atribui peso alto as caudas e tem densidade "
-            "com quinas. Trate min/max como limites REAIS, nao como percentis "
+            "Fácil de elicitar, mas atribui peso alto às caudas e tem densidade "
+            "com quinas. Trate min/max como limites REAIS, não como percentis "
             "otimista/pessimista."
         ),
         reference="Vose (2008), cap. 'Triangular distribution'",
@@ -297,9 +297,9 @@ _SPECS: List[DistSpec] = [
         label="PERT (BetaPERT)",
         kind="continuous",
         params=[
-            Param("minimo", "minimo"),
-            Param("moda", "mais provavel"),
-            Param("maximo", "maximo"),
+            Param("minimo", "mínimo"),
+            Param("moda", "mais provável"),
+            Param("maximo", "máximo"),
             Param(
                 "lam",
                 "lambda (peso da moda)",
@@ -316,8 +316,8 @@ _SPECS: List[DistSpec] = [
             else ["exige minimo <= moda <= maximo, maximo > minimo e lambda > 0"]
         ),
         notes=(
-            "Alternativa suavizada a Triangular, com menos massa nas caudas. "
-            "Padrao em analise de cronograma."
+            "Alternativa suavizada à Triangular, com menos massa nas caudas. "
+            "Padrão em análise de cronograma."
         ),
         reference=(
             "Malcolm et al. (1959), Operations Research 7(5):646-669; Vose (2008)"
@@ -327,11 +327,11 @@ _SPECS: List[DistSpec] = [
         key="uniform",
         label="Uniforme",
         kind="continuous",
-        params=[Param("a", "minimo"), Param("b", "maximo")],
+        params=[Param("a", "mínimo"), Param("b", "máximo")],
         builder=lambda a, b: stats.uniform(loc=a, scale=b - a),
         validator=_ordered("a", "b"),
         notes=(
-            "Maxima entropia dado apenas o intervalo. Assume ignorancia total "
+            "Máxima entropia dado apenas o intervalo. Assume ignorância total "
             "dentro dele."
         ),
         reference="Jaynes (2003), Probability Theory: The Logic of Science",
@@ -343,8 +343,8 @@ _SPECS: List[DistSpec] = [
         params=[
             Param("alpha", "alpha"),
             Param("beta_", "beta"),
-            Param("minimo", "minimo", default=0.0),
-            Param("maximo", "maximo", default=1.0),
+            Param("minimo", "mínimo", default=0.0),
+            Param("maximo", "máximo", default=1.0),
         ],
         builder=lambda alpha, beta_, minimo, maximo: stats.beta(
             alpha, beta_, loc=minimo, scale=maximo - minimo
@@ -400,31 +400,31 @@ _SPECS: List[DistSpec] = [
         kind="continuous",
         params=[
             Param("gl", "graus de liberdade"),
-            Param("loc", "locacao", default=0.0),
+            Param("loc", "locação", default=0.0),
             Param("escala", "escala", default=1.0),
         ],
         builder=lambda gl, loc, escala: stats.t(gl, loc=loc, scale=escala),
         validator=_positive("gl", "escala"),
         notes=(
-            "Caudas mais pesadas que a Normal. Com gl <= 2 a variancia e infinita "
-            "e com gl <= 1 a media nao existe: estatisticas amostrais nao convergem."
+            "Caudas mais pesadas que a Normal. Com gl <= 2 a variância é infinita "
+            "e com gl <= 1 a média não existe: estatísticas amostrais não convergem."
         ),
         reference="Johnson, Kotz & Balakrishnan (1995), v.2, cap.28",
     ),
     DistSpec(
         key="logistic",
-        label="Logistica",
+        label="Logística",
         kind="continuous",
-        params=[Param("loc", "locacao"), Param("escala", "escala")],
+        params=[Param("loc", "locação"), Param("escala", "escala")],
         builder=lambda loc, escala: stats.logistic(loc=loc, scale=escala),
         validator=_positive("escala"),
         reference="Johnson, Kotz & Balakrishnan (1995), v.2, cap.23",
     ),
     DistSpec(
         key="gumbel_r",
-        label="Gumbel (maximos, VEG tipo I)",
+        label="Gumbel (máximos, VEG tipo I)",
         kind="continuous",
-        params=[Param("loc", "locacao"), Param("escala", "escala")],
+        params=[Param("loc", "locação"), Param("escala", "escala")],
         builder=lambda loc, escala: stats.gumbel_r(loc=loc, scale=escala),
         validator=_positive("escala"),
         notes="Distribuicao limite de maximos de blocos para caudas exponenciais.",
@@ -436,21 +436,21 @@ _SPECS: List[DistSpec] = [
         key="pareto",
         label="Pareto (tipo I)",
         kind="continuous",
-        params=[Param("b", "indice de cauda (b)"), Param("escala", "escala (x_m)")],
+        params=[Param("b", "índice de cauda (b)"), Param("escala", "escala (x_m)")],
         builder=lambda b, escala: stats.pareto(b, scale=escala),
         validator=_positive("b", "escala"),
         notes=(
-            "Cauda pesada: com b <= 2 a variancia e infinita, com b <= 1 a media "
-            "e infinita. Medias amostrais NAO estabilizam nesses regimes."
+            "Cauda pesada: com b <= 2 a variância é infinita, com b <= 1 a média "
+            "é infinita. Médias amostrais NÃO estabilizam nesses regimes."
         ),
         reference="Embrechts, Kluppelberg & Mikosch (1997), Modelling Extremal Events",
     ),
     DistSpec(
         key="genpareto",
-        label="Pareto Generalizada (GPD, excedencias)",
+        label="Pareto Generalizada (GPD, excedências)",
         kind="continuous",
         params=[
-            Param("xi", "indice de forma (xi)"),
+            Param("xi", "índice de forma (xi)"),
             Param("loc", "limiar (u)", default=0.0),
             Param("escala", "escala", default=1.0),
         ],
@@ -464,7 +464,7 @@ _SPECS: List[DistSpec] = [
         key="bernoulli",
         label="Bernoulli (evento sim/nao)",
         kind="discrete",
-        params=[Param("p", "probabilidade de ocorrencia")],
+        params=[Param("p", "probabilidade de ocorrência")],
         builder=lambda p: stats.bernoulli(p),
         validator=_prob("p"),
         notes="Util como gatilho de risco: multiplique pelo impacto.",
@@ -474,7 +474,7 @@ _SPECS: List[DistSpec] = [
         key="binomial",
         label="Binomial",
         kind="discrete",
-        params=[Param("n", "numero de tentativas"), Param("p", "probabilidade")],
+        params=[Param("n", "número de tentativas"), Param("p", "probabilidade")],
         builder=lambda n, p: stats.binom(int(round(n)), p),
         validator=_combine(
             _prob("p"), lambda p: [] if float(p["n"]) >= 1 else ["n deve ser >= 1"]
@@ -485,7 +485,7 @@ _SPECS: List[DistSpec] = [
         key="poisson",
         label="Poisson",
         kind="discrete",
-        params=[Param("lam", "taxa media (lambda)")],
+        params=[Param("lam", "taxa média (lambda)")],
         builder=lambda lam: stats.poisson(lam),
         validator=_positive("lam"),
         notes="Assume media = variancia. Dados reais costumam ser superdispersos.",
@@ -495,7 +495,7 @@ _SPECS: List[DistSpec] = [
         key="negbinom",
         label="Binomial Negativa",
         kind="discrete",
-        params=[Param("n", "numero de sucessos"), Param("p", "probabilidade")],
+        params=[Param("n", "número de sucessos"), Param("p", "probabilidade")],
         builder=lambda n, p: stats.nbinom(int(round(n)), p),
         validator=_combine(
             _prob("p"), lambda p: [] if float(p["n"]) >= 1 else ["n deve ser >= 1"]
@@ -505,7 +505,7 @@ _SPECS: List[DistSpec] = [
     ),
     DistSpec(
         key="geometric",
-        label="Geometrica",
+        label="Geométrica",
         kind="discrete",
         params=[Param("p", "probabilidade de sucesso")],
         builder=lambda p: stats.geom(p),
@@ -518,7 +518,7 @@ _SPECS: List[DistSpec] = [
         key="discrete_uniform",
         label="Uniforme Discreta (inteiros)",
         kind="discrete",
-        params=[Param("a", "minimo (inclusive)"), Param("b", "maximo (inclusive)")],
+        params=[Param("a", "mínimo (inclusive)"), Param("b", "máximo (inclusive)")],
         builder=lambda a, b: stats.randint(int(round(a)), int(round(b)) + 1),
         validator=lambda p: [] if float(p["a"]) < float(p["b"]) else ["exige a < b"],
         reference="Johnson, Kemp & Kotz (2005), cap.10",
@@ -530,7 +530,7 @@ REGISTRY: Dict[str, DistSpec] = {s.key: s for s in _SPECS}
 # Distribuicoes que precisam de entrada tabular, tratadas fora do REGISTRY
 SPECIAL_KINDS = {
     "discrete_custom": "Discreta customizada (valores + probabilidades)",
-    "empirical": "Empirica (reamostragem de dados historicos)",
+    "empirical": "Empírica (reamostragem de dados históricos)",
 }
 
 
