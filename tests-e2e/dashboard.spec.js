@@ -68,6 +68,26 @@ test("a interface carrega e nao traz numeros pre-preenchidos", async () => {
   await expect(cartao(page, 0).locator('input[data-campo="label"]')).toHaveValue("");
 });
 
+// Conteudo mais largo que a tela nao aparece cortado no celular: o navegador
+// encolhe a pagina inteira, e o texto fica pequeno demais para ler.
+test("no celular nenhuma aba passa da largura da tela", async () => {
+  const original = page.viewportSize();
+  await page.setViewportSize({ width: 375, height: 812 });
+  try {
+    const abas = page.locator(".abas button");
+    for (let i = 0; i < (await abas.count()); i++) {
+      await abas.nth(i).click();
+      const sobra = await page.evaluate(() => {
+        const d = document.documentElement;
+        return d.scrollWidth - d.clientWidth;
+      });
+      expect(sobra, `aba ${i + 1}`).toBeLessThanOrEqual(0);
+    }
+  } finally {
+    await page.setViewportSize(original);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // 2. Digitacao real — o defeito relatado
 // ---------------------------------------------------------------------------
