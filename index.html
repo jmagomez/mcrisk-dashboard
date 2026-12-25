@@ -44,6 +44,8 @@
   .var .topo{display:flex;gap:12px;align-items:flex-end;margin-bottom:10px}
   .var .topo > div:first-child{flex:0 0 210px}
   .var .topo > div:nth-child(2){flex:1}
+  @media(max-width:520px){.var .topo{flex-wrap:wrap}
+    .var .topo > div:first-child,.var .topo > div:nth-child(2){flex:1 1 100%}}
   .metricas{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
   .metrica{border:1px solid var(--borda);border-radius:8px;padding:12px}
   .metrica .rot{font-size:12px;color:var(--cinza);margin-bottom:2px}
