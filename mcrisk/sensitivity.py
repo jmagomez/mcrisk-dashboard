@@ -97,7 +97,7 @@ def analyze(
     if X.ndim != 2:
         raise ValueError("X deve ser 2D (n_iteracoes x n_variaveis)")
     if X.shape[0] != y.shape[0]:
-        raise ValueError("X e y devem ter o mesmo numero de linhas")
+        raise ValueError("X e y devem ter o mesmo número de linhas")
     if len(names) != X.shape[1]:
         raise ValueError("names deve ter um nome por coluna de X")
 
@@ -107,8 +107,8 @@ def analyze(
     warnings: List[str] = []
     if int((~ok).sum()) > 0:
         warnings.append(
-            f"{int((~ok).sum())} iteracoes descartadas por conterem valores "
-            f"nao finitos."
+            f"{int((~ok).sum())} iterações descartadas por conterem valores "
+            f"não finitos."
         )
 
     spearman = np.full(k, np.nan)
@@ -124,7 +124,7 @@ def analyze(
         spearman_p[j] = float(res.pvalue)
     if constant_cols:
         warnings.append(
-            "Variaveis constantes na amostra (sensibilidade indefinida, "
+            "Variáveis constantes na amostra (sensibilidade indefinida, "
             "reportada como 0): "
             + ", ".join(names[j] for j in constant_cols)
         )
@@ -154,24 +154,24 @@ def analyze(
             rank_r2 = 1.0 - float(np.sum(resid**2)) / ss_tot if ss_tot > 0 else np.nan
             if max_vif > 10.0:
                 warnings.append(
-                    f"Entradas fortemente correlacionadas entre si (VIF maximo = "
+                    f"Entradas fortemente correlacionadas entre si (VIF máximo = "
                     f"{max_vif:.1f}, acima do limiar usual de 10). Os SRRC ficam "
-                    f"instaveis e a atribuicao de importancia entre variaveis "
-                    f"correlacionadas e ambigua por construcao: prefira ler a "
+                    f"instáveis e a atribuição de importância entre variáveis "
+                    f"correlacionadas é ambígua por construção: prefira ler a "
                     f"coluna de Spearman e tratar o grupo correlacionado em bloco."
                 )
     else:
         warnings.append(
-            "Amostra pequena demais (ou saida constante) para a regressao de "
-            "postos; apenas a correlacao de Spearman foi calculada."
+            "Amostra pequena demais (ou saída constante) para a regressão de "
+            "postos; apenas a correlação de Spearman foi calculada."
         )
 
     if np.isfinite(rank_r2) and rank_r2 < r2_warn:
         warnings.append(
-            f"R^2 da regressao de postos = {rank_r2:.3f}. Como e menor que "
-            f"{r2_warn:.2f}, uma parte relevante do comportamento do modelo NAO "
-            f"e monotona/linear nos postos. O grafico tornado abaixo pode "
-            f"ordenar mal as variaveis: considere indices de Sobol."
+            f"R^2 da regressão de postos = {rank_r2:.3f}. Como é menor que "
+            f"{r2_warn:.2f}, uma parte relevante do comportamento do modelo NÃO "
+            f"é monotona/linear nos postos. O gráfico tornado abaixo pode "
+            f"ordenar mal as variáveis: considere índices de Sobol."
         )
 
     s2 = srrc**2
@@ -232,12 +232,12 @@ def _stat_de(y: np.ndarray, stat: str) -> float:
         try:
             q = float(stat[1:])
         except ValueError as exc:
-            raise ValueError(f"estatistica invalida: {stat!r}") from exc
+            raise ValueError(f"estatística inválida: {stat!r}") from exc
         if not 0.0 <= q <= 100.0:
             raise ValueError(f"percentil fora de [0, 100]: {stat!r}")
         return float(np.percentile(y, q))
     raise ValueError(
-        f"estatistica invalida: {stat!r}; use uma de {STATS_CONDICIONAIS} "
+        f"estatística inválida: {stat!r}; use uma de {STATS_CONDICIONAIS} "
         f"ou 'pNN' com NN entre 0 e 100"
     )
 
@@ -303,7 +303,7 @@ def change_in_output_statistic(
     if X.ndim != 2:
         raise ValueError("X deve ser 2D (n_iteracoes x n_variaveis)")
     if X.shape[0] != y.shape[0]:
-        raise ValueError("X e y devem ter o mesmo numero de linhas")
+        raise ValueError("X e y devem ter o mesmo número de linhas")
     if len(names) != X.shape[1]:
         raise ValueError("names deve ter um nome por coluna de X")
     if bins < 2:
@@ -315,13 +315,13 @@ def change_in_output_statistic(
     warnings: List[str] = []
     if int((~ok).sum()):
         warnings.append(
-            f"{int((~ok).sum())} iteracoes descartadas por conterem valores "
-            f"nao finitos."
+            f"{int((~ok).sum())} iterações descartadas por conterem valores "
+            f"não finitos."
         )
     if n < bins * 2:
         raise ValueError(
-            f"{n} iteracoes nao dao para {bins} faixas; reduza bins ou "
-            f"aumente o numero de iteracoes"
+            f"{n} iterações não dão para {bins} faixas; reduza bins ou "
+            f"aumente o número de iterações"
         )
 
     base = _stat_de(y, stat)  # valida `stat` cedo
@@ -329,10 +329,10 @@ def change_in_output_statistic(
     n_por_faixa = np.array([c.size for c in cortes], dtype=int)
     if n_por_faixa.min() < min_por_faixa:
         warnings.append(
-            f"As faixas tem no minimo {n_por_faixa.min()} iteracoes (abaixo de "
-            f"{min_por_faixa}). A estatistica dentro de cada faixa fica "
-            f"instavel e o swing passa a medir ruido de amostragem, nao "
-            f"sensibilidade. Rode com mais iteracoes ou reduza o numero de "
+            f"As faixas têm no mínimo {n_por_faixa.min()} iterações (abaixo de "
+            f"{min_por_faixa}). A estatística dentro de cada faixa fica "
+            f"instável e o swing passa a medir ruído de amostragem, não "
+            f"sensibilidade. Rode com mais iterações ou reduza o número de "
             f"faixas."
         )
 
@@ -353,7 +353,7 @@ def change_in_output_statistic(
             centros[j, b] = float(np.mean(col[sel]))
     if constantes:
         warnings.append(
-            "Variaveis constantes na amostra (swing 0 por construcao): "
+            "Variáveis constantes na amostra (swing 0 por construção): "
             + ", ".join(names[j] for j in constantes)
         )
 
@@ -440,7 +440,7 @@ def contribution_to_variance(
     if X.ndim != 2:
         raise ValueError("X deve ser 2D (n_iteracoes x n_variaveis)")
     if X.shape[0] != y.shape[0]:
-        raise ValueError("X e y devem ter o mesmo numero de linhas")
+        raise ValueError("X e y devem ter o mesmo número de linhas")
     if len(names) != X.shape[1]:
         raise ValueError("names deve ter um nome por coluna de X")
 
@@ -450,13 +450,13 @@ def contribution_to_variance(
     warnings: List[str] = []
     if int((~ok).sum()):
         warnings.append(
-            f"{int((~ok).sum())} iteracoes descartadas por conterem valores "
-            f"nao finitos."
+            f"{int((~ok).sum())} iterações descartadas por conterem valores "
+            f"não finitos."
         )
     if n <= k + 1:
         raise ValueError(
-            f"{n} iteracoes para {k} variaveis nao permitem a regressao; "
-            f"sao necessarias mais que k+1 observacoes"
+            f"{n} iterações para {k} variáveis não permitem a regressão; "
+            f"são necessárias mais que k+1 observações"
         )
 
     A = _ranks(X) if use_ranks else X
@@ -473,11 +473,11 @@ def contribution_to_variance(
             nao_explicada=1.0,
             usa_postos=use_ranks,
             warnings=warnings
-            + ["Saida constante ou todas as entradas constantes: nada a atribuir."],
+            + ["Saída constante ou todas as entradas constantes: nada a atribuir."],
         )
     if not vivos.all():
         warnings.append(
-            "Variaveis constantes na amostra (contribuicao 0): "
+            "Variáveis constantes na amostra (contribuição 0): "
             + ", ".join(names[j] for j in np.flatnonzero(~vivos))
         )
 
@@ -492,11 +492,11 @@ def contribution_to_variance(
         rmax = float(np.abs(R[fora]).max())
         if rmax > corr_warn:
             warnings.append(
-                f"Correlacao maxima entre entradas = {rmax:.2f}. Com entradas "
-                f"correlacionadas a divisao do credito entre elas e ambigua por "
-                f"construcao: a soma de quadrados e SEQUENCIAL, entao quem entra "
-                f"antes fica com a parte compartilhada. Leia as contribuicoes "
-                f"do grupo correlacionado em bloco, nao uma a uma."
+                f"Correlação máxima entre entradas = {rmax:.2f}. Com entradas "
+                f"correlacionadas a divisão do crédito entre elas é ambígua por "
+                f"construção: a soma de quadrados é SEQUENCIAL, então quem entra "
+                f"antes fica com a parte compartilhada. Leia as contribuições "
+                f"do grupo correlacionado em bloco, não uma a uma."
             )
 
     restantes = list(np.flatnonzero(vivos))
@@ -524,9 +524,9 @@ def contribution_to_variance(
     r2_total = float(np.clip(r2_ant, 0.0, 1.0))
     if r2_total < 0.5:
         warnings.append(
-            f"R^2 total = {r2_total:.3f}: mais da metade da variancia da saida "
-            f"NAO e explicada por nenhuma combinacao linear das entradas. As "
-            f"fracoes abaixo somam so {r2_total:.1%} e nao devem ser lidas como "
+            f"R^2 total = {r2_total:.3f}: mais da metade da variância da saída "
+            f"NÃO é explicada por nenhuma combinação linear das entradas. As "
+            f"frações abaixo somam só {r2_total:.1%} e não devem ser lidas como "
             f"se cobrissem o modelo inteiro."
         )
     return ContribuicaoVariancia(

@@ -157,9 +157,9 @@ def fit_distribution(
     x = x[np.isfinite(x)]
     n = x.size
     if n < 5:
-        raise ValueError("sao necessarias ao menos 5 observacoes finitas")
+        raise ValueError("são necessárias ao menos 5 observações finitas")
     if dist_key not in FITTABLE:
-        raise KeyError(f"distribuicao nao ajustavel: {dist_key}")
+        raise KeyError(f"distribuição não ajustável: {dist_key}")
     dist = FITTABLE[dist_key]
     rng = np.random.default_rng() if rng is None else rng
 
@@ -500,23 +500,23 @@ def parameter_uncertainty(
     avisos: List[str] = []
     if n < 10:
         raise ValueError(
-            f"{n} observacoes finitas: poucas demais para estimar incerteza de "
-            f"parametro de forma util"
+            f"{n} observações finitas: poucas demais para estimar incerteza de "
+            f"parâmetro de forma útil"
         )
     if dist_key not in FITTABLE:
-        raise ValueError(f"distribuicao desconhecida: {dist_key!r}")
+        raise ValueError(f"distribuição desconhecida: {dist_key!r}")
     if replicas < 20:
-        raise ValueError(f"replicas deve ser >= 20, recebido {replicas}")
+        raise ValueError(f"réplicas deve ser >= 20, recebido {replicas}")
     if replicas < 100:
         avisos.append(
-            f"{replicas} replicas: os percentis do intervalo ficam instaveis. "
-            f"200 ou mais e o usual."
+            f"{replicas} réplicas: os percentis do intervalo ficam instáveis. "
+            f"200 ou mais é o usual."
         )
     if n < 30:
         avisos.append(
-            f"So {n} observacoes. O bootstrap reamostra o que existe: ele mede "
-            f"a incerteza CONDICIONAL a esta amostra, e nao consegue inventar "
-            f"a informacao que a amostra nao tem. Com n pequeno o intervalo "
+            f"Só {n} observações. O bootstrap reamostra o que existe: ele mede "
+            f"a incerteza CONDICIONAL a esta amostra, e não consegue inventar "
+            f"a informação que a amostra não tem. Com n pequeno o intervalo "
             f"sai otimista."
         )
 
@@ -537,14 +537,14 @@ def parameter_uncertainty(
 
     if len(linhas) < max(20, replicas // 4):
         raise ValueError(
-            f"so {len(linhas)} de {replicas} replicas convergiram para "
-            f"{dist_key}: a estimativa de incerteza nao seria confiavel"
+            f"só {len(linhas)} de {replicas} réplicas convergiram para "
+            f"{dist_key}: a estimativa de incerteza não seria confiável"
         )
     if len(linhas) < replicas:
         avisos.append(
-            f"{replicas - len(linhas)} de {replicas} replicas nao convergiram e "
-            f"foram descartadas. Se a fracao for grande, o ajuste desta familia "
-            f"e fragil nestes dados."
+            f"{replicas - len(linhas)} de {replicas} réplicas não convergiram e "
+            f"foram descartadas. Se a fração for grande, o ajuste desta família "
+            f"é frágil nestes dados."
         )
 
     return IncertezaParametros(
@@ -624,7 +624,7 @@ def model_average(
         raise ValueError("nenhum ajuste para combinar")
     w = akaike_weights(results)
     if w.sum() <= 0:
-        raise ValueError("pesos de Akaike degenerados: nenhum ajuste utilizavel")
+        raise ValueError("pesos de Akaike degenerados: nenhum ajuste utilizável")
 
     manter = w >= peso_minimo
     if not manter.any():
@@ -638,22 +638,22 @@ def model_average(
     if primeiro >= limiar_dominancia:
         avisos.append(
             f"A primeira colocada concentra {primeiro:.1%} do peso de Akaike. A "
-            f"media de modelos aqui e praticamente indistinguivel de usar so "
-            f"ela: a incerteza de MODELO e pequena neste conjunto. (A de "
-            f"PARAMETRO continua existindo e e outra conta.)"
+            f"média de modelos aqui é praticamente indistinguível de usar só "
+            f"ela: a incerteza de MODELO é pequena neste conjunto. (A de "
+            f"PARÂMETRO continua existindo e é outra conta.)"
         )
     elif primeiro >= 0.6:
         avisos.append(
-            f"A primeira colocada tem {primeiro:.1%} do peso: ha preferencia "
-            f"clara, mas nao decisiva. A media de modelos desloca pouco o corpo "
-            f"da distribuicao e mais a cauda, que e onde as familias divergem."
+            f"A primeira colocada tem {primeiro:.1%} do peso: há preferência "
+            f"clara, mas não decisiva. A média de modelos desloca pouco o corpo "
+            f"da distribuição e mais a cauda, que é onde as famílias divergem."
         )
     else:
         avisos.append(
-            f"Maior peso = {primeiro:.1%}: os dados NAO escolheram entre as "
-            f"familias. Usar so a vencedora apresentaria como certa uma decisao "
+            f"Maior peso = {primeiro:.1%}: os dados NÃO escolheram entre as "
+            f"famílias. Usar só a vencedora apresentaria como certa uma decisão "
             f"que foi quase empate - e o desempate cairia justamente na cauda, "
-            f"que e a regiao com menos observacoes para decidir."
+            f"que é a região com menos observações para decidir."
         )
     todas_ruins = [
         r.ks_pvalue_bootstrap
@@ -662,8 +662,8 @@ def model_average(
     ]
     if todas_ruins and max(todas_ruins) < 0.05:
         avisos.append(
-            "Todas as candidatas mantidas sao rejeitadas pelo teste K-S. Media "
-            "de modelos combina candidatas; nao conserta um conjunto em que "
+            "Todas as candidatas mantidas são rejeitadas pelo teste K-S. Média "
+            "de modelos combina candidatas; não conserta um conjunto em que "
             "nenhuma serve."
         )
 
