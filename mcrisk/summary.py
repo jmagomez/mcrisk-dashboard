@@ -40,7 +40,7 @@ def describe(x: np.ndarray, percentiles: Sequence[float] = DEFAULT_PERCENTILES):
     n_bad = int((~finite).sum())
     xf = x[finite]
     if xf.size == 0:
-        raise ValueError("nenhum valor finito na saida da simulacao")
+        raise ValueError("nenhum valor finito na saída da simulação")
     out: Dict[str, float] = {
         "n": int(x.size),
         "n_nao_finitos": n_bad,

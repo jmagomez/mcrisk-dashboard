@@ -52,7 +52,7 @@ def unit_samples(
     if k < 1:
         raise ValueError("k deve ser >= 1")
     if method not in VALID_METHODS:
-        raise ValueError(f"metodo invalido: {method}; use um de {VALID_METHODS}")
+        raise ValueError(f"método inválido: {method}; use um de {VALID_METHODS}")
     rng = np.random.default_rng() if rng is None else rng
 
     if method == "mc":
@@ -80,12 +80,12 @@ def effective_iterations_note(method: Method) -> str:
     """
     if method == "mc":
         return (
-            "Monte Carlo simples: as iteracoes sao i.i.d., portanto o erro "
-            "padrao classico s/sqrt(n) e valido."
+            "Monte Carlo simples: as iterações são i.i.d., portanto o erro "
+            "padrão clássico s/sqrt(n) é válido."
         )
     return (
-        "Latin Hypercube: as iteracoes NAO sao independentes. O erro padrao "
-        "s/sqrt(n) e apenas indicativo e tende a SUPERESTIMAR o erro real da "
-        "media (Stein, 1987). Use replicacoes independentes para quantificar "
+        "Latin Hypercube: as iterações NÃO são independentes. O erro padrão "
+        "s/sqrt(n) é apenas indicativo e tende a SUPERESTIMAR o erro real da "
+        "média (Stein, 1987). Use replicações independentes para quantificar "
         "o erro corretamente."
     )

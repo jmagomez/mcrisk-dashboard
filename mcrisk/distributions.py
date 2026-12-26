@@ -61,12 +61,12 @@ class DistSpec:
         """Retorna lista de mensagens de erro (vazia = valido)."""
         missing = [p.name for p in self.params if params.get(p.name) is None]
         if missing:
-            return [f"parametro(s) ausente(s): {', '.join(missing)}"]
+            return [f"parâmetro(s) ausente(s): {', '.join(missing)}"]
         bad = [
             p.name for p in self.params if not np.isfinite(float(params[p.name]))
         ]
         if bad:
-            return [f"parametro(s) nao finito(s): {', '.join(bad)}"]
+            return [f"parâmetro(s) não finito(s): {', '.join(bad)}"]
         return list(self.validator(params))
 
     def frozen(self, params: Dict[str, float]):
@@ -175,7 +175,7 @@ def _lognorm_log_builder(mu_log: float, sigma_log: float):
 def _lognorm_real_builder(media: float, desvio: float):
     """Parametros na escala REAL (media e desvio-padrao de X)."""
     if media <= 0 or desvio <= 0:
-        raise ValueError("media e desvio devem ser > 0")
+        raise ValueError("média e desvio devem ser > 0")
     var = desvio ** 2
     sigma_log = np.sqrt(np.log(1.0 + var / media ** 2))
     mu_log = np.log(media) - 0.5 * sigma_log ** 2
@@ -198,9 +198,9 @@ def discrete_ppf(
     v = np.asarray(values, dtype=float)
     p = np.asarray(probs, dtype=float)
     if v.size != p.size or v.size == 0:
-        raise ValueError("values e probs devem ter o mesmo tamanho, nao vazio")
+        raise ValueError("values e probs devem ter o mesmo tamanho, não vazio")
     if np.any(p < 0) or p.sum() <= 0:
-        raise ValueError("probabilidades invalidas")
+        raise ValueError("probabilidades inválidas")
     order = np.argsort(v)
     v, p = v[order], p[order] / p.sum()
     cdf = np.cumsum(p)
@@ -218,7 +218,7 @@ def empirical_ppf(u: np.ndarray, data: Sequence[float]) -> np.ndarray:
     """
     d = np.sort(np.asarray(data, dtype=float))
     if d.size == 0:
-        raise ValueError("serie empirica vazia")
+        raise ValueError("série empírica vazia")
     idx = np.clip((np.asarray(u) * d.size).astype(int), 0, d.size - 1)
     return d[idx]
 
@@ -256,7 +256,7 @@ _SPECS: List[DistSpec] = [
         ],
         builder=_lognorm_log_builder,
         validator=_positive("sigma_log"),
-        notes="mu_log e sigma_log NAO sao a media e o desvio de X.",
+        notes="mu_log e sigma_log NÃO são a média e o desvio de X.",
         reference="Johnson, Kotz & Balakrishnan (1994), v.1, cap.14",
     ),
     DistSpec(
@@ -283,7 +283,7 @@ _SPECS: List[DistSpec] = [
             []
             if float(p["minimo"]) <= float(p["moda"]) <= float(p["maximo"])
             and float(p["maximo"]) > float(p["minimo"])
-            else ["exige minimo <= moda <= maximo e maximo > minimo"]
+            else ["exige mínimo <= moda <= máximo e máximo > mínimo"]
         ),
         notes=(
             "Fácil de elicitar, mas atribui peso alto às caudas e tem densidade "
@@ -304,7 +304,7 @@ _SPECS: List[DistSpec] = [
                 "lam",
                 "lambda (peso da moda)",
                 default=4.0,
-                help="4.0 e a convencao classica; valores maiores concentram na moda",
+                help="4.0 é a convenção clássica; valores maiores concentram na moda",
             ),
         ],
         builder=_pert_builder,
@@ -313,7 +313,7 @@ _SPECS: List[DistSpec] = [
             if float(p["minimo"]) <= float(p["moda"]) <= float(p["maximo"])
             and float(p["maximo"]) > float(p["minimo"])
             and float(p["lam"]) > 0
-            else ["exige minimo <= moda <= maximo, maximo > minimo e lambda > 0"]
+            else ["exige mínimo <= moda <= máximo, máximo > mínimo e lambda > 0"]
         ),
         notes=(
             "Alternativa suavizada à Triangular, com menos massa nas caudas. "
@@ -375,7 +375,7 @@ _SPECS: List[DistSpec] = [
         ],
         builder=lambda escala, loc: stats.expon(loc=loc, scale=escala),
         validator=_positive("escala"),
-        notes="Sem memoria. Frequentemente usada para tempo entre eventos.",
+        notes="Sem memória. Frequentemente usada para tempo entre eventos.",
         reference="Johnson, Kotz & Balakrishnan (1994), v.1, cap.19",
     ),
     DistSpec(
@@ -391,7 +391,7 @@ _SPECS: List[DistSpec] = [
             forma, loc=loc, scale=escala
         ),
         validator=_positive("forma", "escala"),
-        notes="Padrao em confiabilidade e analise de vida util.",
+        notes="Padrão em confiabilidade e análise de vida útil.",
         reference="Johnson, Kotz & Balakrishnan (1994), v.1, cap.21",
     ),
     DistSpec(
@@ -427,7 +427,7 @@ _SPECS: List[DistSpec] = [
         params=[Param("loc", "locação"), Param("escala", "escala")],
         builder=lambda loc, escala: stats.gumbel_r(loc=loc, scale=escala),
         validator=_positive("escala"),
-        notes="Distribuicao limite de maximos de blocos para caudas exponenciais.",
+        notes="Distribuição limite de máximos de blocos para caudas exponenciais.",
         reference=(
             "Coles (2001), An Introduction to Statistical Modeling of Extreme Values"
         ),
@@ -456,7 +456,7 @@ _SPECS: List[DistSpec] = [
         ],
         builder=lambda xi, loc, escala: stats.genpareto(xi, loc=loc, scale=escala),
         validator=_positive("escala"),
-        notes="Para modelagem de excedencias sobre um limiar (POT).",
+        notes="Para modelagem de excedências sobre um limiar (POT).",
         reference="Coles (2001), cap.4; Embrechts et al. (1997)",
     ),
     # ---------------- discretas ----------------
@@ -467,7 +467,7 @@ _SPECS: List[DistSpec] = [
         params=[Param("p", "probabilidade de ocorrência")],
         builder=lambda p: stats.bernoulli(p),
         validator=_prob("p"),
-        notes="Util como gatilho de risco: multiplique pelo impacto.",
+        notes="Útil como gatilho de risco: multiplique pelo impacto.",
         reference="Johnson, Kemp & Kotz (2005), Univariate Discrete Distributions",
     ),
     DistSpec(
@@ -488,7 +488,7 @@ _SPECS: List[DistSpec] = [
         params=[Param("lam", "taxa média (lambda)")],
         builder=lambda lam: stats.poisson(lam),
         validator=_positive("lam"),
-        notes="Assume media = variancia. Dados reais costumam ser superdispersos.",
+        notes="Assume média = variância. Dados reais costumam ser superdispersos.",
         reference="Johnson, Kemp & Kotz (2005), cap.4",
     ),
     DistSpec(
@@ -500,7 +500,7 @@ _SPECS: List[DistSpec] = [
         validator=_combine(
             _prob("p"), lambda p: [] if float(p["n"]) >= 1 else ["n deve ser >= 1"]
         ),
-        notes="Alternativa a Poisson quando ha superdispersao.",
+        notes="Alternativa à Poisson quando há superdispersão.",
         reference="Johnson, Kemp & Kotz (2005), cap.5",
     ),
     DistSpec(
@@ -543,7 +543,7 @@ def list_distributions(kind: str | None = None) -> List[DistSpec]:
 
 def get(key: str) -> DistSpec:
     if key not in REGISTRY:
-        raise KeyError(f"distribuicao desconhecida: {key}")
+        raise KeyError(f"distribuição desconhecida: {key}")
     return REGISTRY[key]
 
 

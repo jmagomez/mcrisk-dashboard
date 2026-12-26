@@ -70,11 +70,11 @@ ALLOWED_FUNCS = {
 
 FUNC_HELP = {
     "se(cond, a, b)": "condicional vetorizado, equivalente ao SE do Excel",
-    "min(a, b) / max(a, b)": "minimo/maximo elemento a elemento",
+    "min(a, b) / max(a, b)": "mínimo/máximo elemento a elemento",
     "clip(x, lo, hi)": "limita x ao intervalo [lo, hi]",
-    "abs, exp, log, log10, sqrt, sign": "funcoes elementares",
+    "abs, exp, log, log10, sqrt, sign": "funções elementares",
     "round, floor, ceil": "arredondamentos",
-    "desconto(taxa, periodo)": "fator 1/(1+taxa)^periodo, para montar VPL explicitamente",
+    "desconto(taxa, período)": "fator 1/(1+taxa)^período, para montar VPL explicitamente",
 }
 
 _ALLOWED_NODES = (
@@ -121,7 +121,7 @@ class Formula:
         self.expr = (expr or "").strip()
         self.allowed_names = list(allowed_names)
         if not self.expr:
-            raise FormulaError("formula vazia")
+            raise FormulaError("fórmula vazia")
         try:
             self.tree = ast.parse(self.expr, mode="eval")
         except SyntaxError as e:
@@ -135,38 +135,38 @@ class Formula:
         for node in ast.walk(self.tree):
             if not isinstance(node, _ALLOWED_NODES):
                 raise FormulaError(
-                    f"construcao nao permitida na formula: {type(node).__name__}"
+                    f"construção não permitida na fórmula: {type(node).__name__}"
                 )
             if isinstance(node, ast.Call):
                 if not isinstance(node.func, ast.Name):
-                    raise FormulaError("so sao permitidas chamadas de funcao simples")
+                    raise FormulaError("só são permitidas chamadas de função simples")
                 if node.func.id not in ALLOWED_FUNCS:
                     raise FormulaError(
-                        f"funcao nao permitida: {node.func.id}. "
-                        f"Disponiveis: {', '.join(sorted(ALLOWED_FUNCS))}"
+                        f"função não permitida: {node.func.id}. "
+                        f"Disponíveis: {', '.join(sorted(ALLOWED_FUNCS))}"
                     )
                 if node.keywords:
-                    raise FormulaError("argumentos nomeados nao sao suportados")
+                    raise FormulaError("argumentos nomeados não são suportados")
             elif isinstance(node, ast.Name):
                 if node.id in ALLOWED_FUNCS:
                     continue
                 if node.id not in allowed:
                     raise FormulaError(
-                        f"variavel desconhecida: '{node.id}'. "
+                        f"variável desconhecida: '{node.id}'. "
                         f"Definidas: {', '.join(sorted(allowed)) or '(nenhuma)'}"
                     )
                 if node.id not in used:
                     used.append(node.id)
             elif isinstance(node, ast.Constant):
                 if not isinstance(node.value, (int, float, bool)):
-                    raise FormulaError("apenas literais numericos sao permitidos")
+                    raise FormulaError("apenas literais numéricos são permitidos")
         return used
 
     # -- avaliacao ----------------------------------------------------------
     def evaluate(self, variables: Dict[str, np.ndarray]) -> np.ndarray:
         missing = [n for n in self.used_names if n not in variables]
         if missing:
-            raise FormulaError(f"variaveis sem valores: {', '.join(missing)}")
+            raise FormulaError(f"variáveis sem valores: {', '.join(missing)}")
         env: Dict[str, object] = dict(ALLOWED_FUNCS)
         env.update({k: np.asarray(v) for k, v in variables.items()})
         code = compile(self.tree, filename="<formula>", mode="eval")
@@ -191,10 +191,10 @@ def validate_formula(expr: str, allowed_names: List[str]) -> tuple[bool, str]:
     if not f.used_names:
         return (
             True,
-            "Formula valida, mas nao usa nenhuma variavel aleatoria: o "
-            "resultado sera constante e a simulacao nao acrescenta informacao.",
+            "Fórmula válida, mas não usa nenhuma variável aleatória: o "
+            "resultado será constante e a simulação não acrescenta informação.",
         )
-    return True, f"Formula valida. Usa: {', '.join(f.used_names)}"
+    return True, f"Fórmula válida. Usa: {', '.join(f.used_names)}"
 
 
 def sanitize_variable_name(name: str) -> str:

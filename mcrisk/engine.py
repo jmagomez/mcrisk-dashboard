@@ -54,7 +54,7 @@ class Variable:
                 errs.append("soma das probabilidades deve ser > 0")
         elif self.dist_key == "empirical":
             if not self.data or len(self.data) < 2:
-                errs.append("serie empirica precisa de ao menos 2 observacoes")
+                errs.append("série empírica precisa de ao menos 2 observações")
         else:
             try:
                 errs.extend(dists.get(self.dist_key).validate(self.params))
@@ -98,39 +98,39 @@ class SimulationSpec:
     def validate(self) -> List[str]:
         errs: List[str] = []
         if not self.variables:
-            errs.append("defina ao menos uma variavel de entrada")
+            errs.append("defina ao menos uma variável de entrada")
         names = [v.name for v in self.variables]
         dup = {n for n in names if names.count(n) > 1}
         if dup:
-            errs.append(f"nomes de variaveis duplicados: {', '.join(sorted(dup))}")
+            errs.append(f"nomes de variáveis duplicados: {', '.join(sorted(dup))}")
         for v in self.variables:
             for e in v.validate():
                 errs.append(f"[{v.label or v.name}] {e}")
         if self.iterations < 2:
-            errs.append("numero de iteracoes deve ser >= 2")
+            errs.append("número de iterações deve ser >= 2")
         if self.method not in sampling.VALID_METHODS:
-            errs.append(f"metodo de amostragem invalido: {self.method}")
+            errs.append(f"método de amostragem inválido: {self.method}")
         if self.dependence not in ("iman_conover",) + copula_mod.COPULAS_DISPONIVEIS:
-            errs.append(f"esquema de dependencia invalido: {self.dependence}")
+            errs.append(f"esquema de dependência inválido: {self.dependence}")
         if self.dependence == "t" and (
             not np.isfinite(self.copula_df) or self.copula_df < copula_mod.DF_MINIMO
         ):
             errs.append(
-                f"graus de liberdade da copula t devem ser >= {copula_mod.DF_MINIMO:g}"
+                f"graus de liberdade da cópula t devem ser >= {copula_mod.DF_MINIMO:g}"
             )
         if self.dependence != "iman_conover" and self.correlation is None:
-            errs.append("copula exige matriz de correlacao")
+            errs.append("cópula exige matriz de correlação")
         try:
             Formula(self.formula, names)
         except Exception as e:
-            errs.append(f"[formula] {e}")
+            errs.append(f"[fórmula] {e}")
         if self.correlation is not None:
             k = len(self.variables)
             C = np.asarray(self.correlation, dtype=float)
             if C.shape != (k, k):
-                errs.append(f"matriz de correlacao deve ser {k}x{k}")
+                errs.append(f"matriz de correlação deve ser {k}x{k}")
             else:
-                errs.extend(f"[correlacao] {e}" for e in corr_mod.check_correlation_matrix(C))
+                errs.extend(f"[correlação] {e}" for e in corr_mod.check_correlation_matrix(C))
         return errs
 
 
@@ -151,9 +151,9 @@ class SimulationResult:
 def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
     """Executa uma simulacao completa."""
     errs = spec.validate()
-    hard = [e for e in errs if not e.startswith("[correlacao] matriz nao e positiva")]
+    hard = [e for e in errs if not e.startswith("[correlação] matriz não é positiva")]
     if hard and strict:
-        raise ValueError("Especificacao invalida:\n- " + "\n- ".join(hard))
+        raise ValueError("Especificação inválida:\n- " + "\n- ".join(hard))
 
     notes: List[str] = []
     rng = np.random.default_rng(spec.seed)
@@ -173,21 +173,21 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
         )
         if reparado:
             notes.append(
-                "A matriz informada nao admitia decomposicao de Cholesky: foi usada "
-                "a positiva semidefinida mais proxima (Higham, 2002). As correlacoes "
-                "efetivas DIFEREM das pedidas -- leia a tabela de correlacao obtida."
+                "A matriz informada não admitia decomposição de Cholesky: foi usada "
+                "a positiva semidefinida mais próxima (Higham, 2002). As correlações "
+                "efetivas DIFEREM das pedidas -- leia a tabela de correlação obtida."
             )
         notes.append(
-            f"Dependencia por copula {spec.dependence}"
+            f"Dependência por cópula {spec.dependence}"
             + (f" com {spec.copula_df:g} graus de liberdade" if spec.dependence == "t" else "")
-            + ". A amostragem estratificada (LHS) NAO se aplica neste modo: o cubo "
-            "unitario vem da copula. O erro de simulacao tende a ser maior que no "
-            "modo Iman-Conover para o mesmo numero de iteracoes."
+            + ". A amostragem estratificada (LHS) NÃO se aplica neste modo: o cubo "
+            "unitário vem da cópula. O erro de simulação tende a ser maior que no "
+            "modo Iman-Conover para o mesmo número de iterações."
         )
         if spec.dependence == "t" and spec.spearman_adjust:
             notes.append(
-                "A conversao Spearman->Pearson e exata apenas para a copula "
-                "Gaussiana. Para a t ha desvio de segunda ordem que cresce quando "
+                "A conversão Spearman->Pearson é exata apenas para a cópula "
+                "Gaussiana. Para a t há desvio de segunda ordem que cresce quando "
                 "os graus de liberdade caem."
             )
         if spec.dependence in copula_mod.ARQUIMEDIANAS:
@@ -198,18 +198,18 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
                 spec.dependence, theta
             )
             notes.append(
-                f"Copula {spec.dependence} calibrada em theta = {theta:.4g} a "
-                f"partir do rho medio {rho_medio:.4f}. Dependencia de cauda: "
+                f"Cópula {spec.dependence} calibrada em theta = {theta:.4g} a "
+                f"partir do rho médio {rho_medio:.4f}. Dependência de cauda: "
                 f"inferior {lam_inf:.4f}, superior {lam_sup:.4f}."
             )
             dispersao = copula_mod.dispersao_fora_da_diagonal(C_alvo)
             if dispersao > 1e-9:
                 notes.append(
-                    f"ATENCAO: as copulas arquimedianas sao PERMUTAVEIS -- um "
-                    f"unico parametro governa todos os pares. Sua matriz tem rho "
+                    f"ATENÇÃO: as cópulas arquimedianas são PERMUTÁVEIS -- um "
+                    f"único parâmetro governa todos os pares. Sua matriz tem rho "
                     f"variando em {dispersao:.3f} entre os pares, e essa "
                     f"heterogeneidade foi DESCARTADA: todos os pares receberam o "
-                    f"rho medio {rho_medio:.4f}. Se a diferenca entre os pares "
+                    f"rho médio {rho_medio:.4f}. Se a diferença entre os pares "
                     f"importa para o modelo, use gaussian ou t, que aceitam a "
                     f"matriz inteira."
                 )
@@ -222,9 +222,9 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
     non_finite = int((~np.isfinite(X)).sum())
     if non_finite:
         notes.append(
-            f"{non_finite} valores nao finitos gerados nas entradas (suporte "
-            f"ilimitado + quantis extremos). Eles sao propagados e depois "
-            f"descartados nas estatisticas."
+            f"{non_finite} valores não finitos gerados nas entradas (suporte "
+            f"ilimitado + quantis extremos). Eles são propagados e depois "
+            f"descartados nas estatísticas."
         )
 
     # 3. correlacao (so no modo Iman-Conover; a copula ja embutiu a dependencia)
@@ -234,11 +234,11 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
             corr_mod.spearman_to_pearson_normal(C) if spec.spearman_adjust else C
         ).min() <= 0:
             notes.append(
-                "A matriz de correlacao informada nao e positiva definida: as "
-                "correlacoes especificadas sao mutuamente incompativeis. Foi "
-                "usada a matriz positiva semidefinida mais proxima (Higham, "
-                "2002), portanto as correlacoes efetivas DIFEREM das pedidas. "
-                "Confira a tabela de correlacao obtida."
+                "A matriz de correlação informada não é positiva definida: as "
+                "correlações especificadas são mutuamente incompatíveis. Foi "
+                "usada a matriz positiva semidefinida mais próxima (Higham, "
+                "2002), portanto as correlações efetivas DIFEREM das pedidas. "
+                "Confira a tabela de correlação obtida."
             )
         X = corr_mod.iman_conover(
             X, C, rng=rng, spearman_adjust=spec.spearman_adjust, repair_psd=True
@@ -251,18 +251,18 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
     bad_y = int((~np.isfinite(y)).sum())
     if bad_y:
         notes.append(
-            f"{bad_y} de {n} iteracoes ({100*bad_y/n:.2f}%) produziram saida nao "
-            f"finita (divisao por zero, log de numero nao positivo, overflow). "
-            f"Elas sao excluidas das estatisticas, o que enviesa os resultados "
-            f"se a fracao nao for desprezivel."
+            f"{bad_y} de {n} iterações ({100*bad_y/n:.2f}%) produziram saída não "
+            f"finita (divisão por zero, log de número não positivo, overflow). "
+            f"Elas são excluídas das estatísticas, o que enviesa os resultados "
+            f"se a fração não for desprezível."
         )
 
     unused = [nm for nm in names if nm not in f.used_names]
     if unused:
         notes.append(
-            "Variaveis definidas mas nao usadas na formula: "
+            "Variáveis definidas mas não usadas na fórmula: "
             + ", ".join(unused)
-            + ". Elas nao influenciam a saida e aparecerao com sensibilidade nula."
+            + ". Elas não influenciam a saída e aparecerão com sensibilidade nula."
         )
 
     # Sob copula o cubo unitario NAO vem de `sampling`, entao a nota sobre o
@@ -273,10 +273,10 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
         notes.append(sampling.effective_iterations_note(spec.method))  # type: ignore[arg-type]
     else:
         notes.append(
-            "Como o cubo unitario veio da copula, as iteracoes sao "
-            "independentes entre si (Monte Carlo simples) e o erro padrao "
-            "s/sqrt(n) volta a ser valido -- ao custo de nao haver o ganho de "
-            "variancia do LHS."
+            "Como o cubo unitário veio da cópula, as iterações são "
+            "independentes entre si (Monte Carlo simples) e o erro padrão "
+            "s/sqrt(n) volta a ser válido -- ao custo de não haver o ganho de "
+            "variância do LHS."
         )
 
     return SimulationResult(
