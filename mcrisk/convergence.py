@@ -146,7 +146,7 @@ def _meia_largura(y: np.ndarray, estatistica: str, confianca: float) -> tuple[fl
         return valor, float((ordenada[i_hi] - ordenada[i_lo]) / 2.0)
 
     raise ValueError(
-        f"estatistica invalida: {estatistica!r}; use uma de {ESTATISTICAS} "
+        f"estatística inválida: {estatistica!r}; use uma de {ESTATISTICAS} "
         f"ou 'pNN'"
     )
 
@@ -161,11 +161,11 @@ def check(
     y = np.asarray(y, dtype=float)
     y = y[np.isfinite(y)]
     if y.size < 3:
-        raise ValueError("sao necessarias ao menos 3 iteracoes finitas")
+        raise ValueError("são necessárias ao menos 3 iterações finitas")
     if not 0.0 < tolerancia < 1.0:
-        raise ValueError(f"tolerancia deve estar em (0, 1), recebido {tolerancia}")
+        raise ValueError(f"tolerância deve estar em (0, 1), recebido {tolerancia}")
     if not 0.0 < confianca < 1.0:
-        raise ValueError(f"confianca deve estar em (0, 1), recebido {confianca}")
+        raise ValueError(f"confiança deve estar em (0, 1), recebido {confianca}")
 
     valor, meia = _meia_largura(y, estatistica, confianca)
     tol_abs = tolerancia * abs(valor)
@@ -204,15 +204,15 @@ def monitor(
     avisos: List[str] = []
     if not finito.all():
         avisos.append(
-            f"{int((~finito).sum())} iteracoes descartadas por conterem valores "
-            f"nao finitos."
+            f"{int((~finito).sum())} iterações descartadas por conterem valores "
+            f"não finitos."
         )
     y = y[finito]
     n_total = y.size
     if n_total < 30:
         raise ValueError(
-            f"{n_total} iteracoes finitas: poucas demais para monitorar "
-            f"convergencia de forma significativa"
+            f"{n_total} iterações finitas: poucas demais para monitorar "
+            f"convergência de forma significativa"
         )
     if passo is None:
         passo = max(50, n_total // 40)
@@ -221,12 +221,12 @@ def monitor(
 
     if metodo_amostragem is not None and metodo_amostragem != "mc":
         avisos.append(
-            f"Amostra gerada por '{metodo_amostragem}': as iteracoes NAO sao "
-            f"independentes e os intervalos de confianca usados aqui supoem que "
+            f"Amostra gerada por '{metodo_amostragem}': as iterações NÃO são "
+            f"independentes e os intervalos de confiança usados aqui supõem que "
             f"sejam. Sob Latin Hypercube o erro tende a ser SUPERESTIMADO, "
-            f"entao o criterio declara convergencia mais tarde que o necessario "
-            f"- conservador, nao correto. Para medida valida do erro, use "
-            f"replicacoes independentes."
+            f"então o critério declara convergência mais tarde que o necessário "
+            f"- conservador, não correto. Para medida válida do erro, use "
+            f"replicações independentes."
         )
 
     pontos = list(range(passo, n_total + 1, passo))
@@ -250,20 +250,20 @@ def monitor(
 
     if quase_zero:
         avisos.append(
-            "Estatistica(s) com valor zero ou proximo de zero ("
+            "Estatística(s) com valor zero ou próximo de zero ("
             + ", ".join(quase_zero)
-            + "): o criterio RELATIVO nao se aplica, porque a tolerancia "
-            "absoluta vira zero e nenhuma quantidade de iteracoes satisfaz. "
-            "Use tolerancia absoluta explicita para estes casos."
+            + "): o critério RELATIVO não se aplica, porque a tolerância "
+            "absoluta vira zero e nenhuma quantidade de iterações satisfaz. "
+            "Use tolerância absoluta explícita para estes casos."
         )
     nao_convergidas = [e for e, v in convergiu_em.items() if v is None]
     if nao_convergidas:
         avisos.append(
-            "Nao convergiu em "
-            + f"{n_total:,} iteracoes: "
+            "Não convergiu em "
+            + f"{n_total:,} iterações: "
             + ", ".join(nao_convergidas)
-            + ". A simulacao ainda vale - so nao ha garantia de que a "
-            "estimativa esteja dentro da tolerancia pedida."
+            + ". A simulação ainda vale - só não há garantia de que a "
+            "estimativa esteja dentro da tolerância pedida."
         )
 
     return RelatorioConvergencia(

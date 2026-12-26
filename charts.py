@@ -49,7 +49,7 @@ def spider(
     labels: Sequence[str],
     base: float,
     stat: str = "media",
-    titulo: str = "Grafico spider",
+    titulo: str = "Gráfico spider",
 ) -> go.Figure:
     """Como a estatistica da saida anda ao longo da faixa de cada entrada.
 
@@ -71,7 +71,7 @@ def spider(
             f"mesma forma"
         )
     if len(labels) != centros.shape[0]:
-        raise ValueError("um rotulo por entrada")
+        raise ValueError("um rótulo por entrada")
 
     k, bins = centros.shape
     eixo = (np.arange(bins) + 0.5) / bins * 100.0
@@ -88,7 +88,7 @@ def spider(
                 customdata=centros[j],
                 hovertemplate=(
                     f"<b>{labels[j]}</b><br>valor da entrada: %{{customdata:.4g}}"
-                    f"<br>{stat} da saida: %{{y:.4g}}<extra></extra>"
+                    f"<br>{stat} da saída: %{{y:.4g}}<extra></extra>"
                 ),
             )
         )
@@ -99,8 +99,8 @@ def spider(
         annotation_text=f"{stat} geral",
     )
     fig.update_layout(
-        xaxis_title="percentil da entrada (faixas equiprovaveis)",
-        yaxis_title=f"{stat} da saida",
+        xaxis_title="percentil da entrada (faixas equiprováveis)",
+        yaxis_title=f"{stat} da saída",
     )
     return _base(fig, titulo, 440)
 
@@ -119,7 +119,7 @@ def tornado(
     """
     valores = np.asarray(valores, dtype=float)
     if len(labels) != valores.size:
-        raise ValueError("um rotulo por barra")
+        raise ValueError("um rótulo por barra")
     cores = [COR["alerta"] if v < 0 else COR["principal"] for v in valores]
     if limiar is not None:
         cores = [
@@ -148,7 +148,7 @@ def summary_trend(
     series: Sequence[np.ndarray],
     labels: Sequence[str],
     bandas: Sequence[tuple[float, float]] = ((5, 95), (25, 75)),
-    titulo: str = "Tendencia resumida",
+    titulo: str = "Tendência resumida",
 ) -> go.Figure:
     """Faixas de percentil ao longo de uma sequencia de distribuicoes.
 
@@ -161,14 +161,14 @@ def summary_trend(
     exatamente o lado que interessa.
     """
     if len(series) != len(labels):
-        raise ValueError("um rotulo por serie")
+        raise ValueError("um rótulo por série")
     if len(series) < 2:
-        raise ValueError("a tendencia precisa de ao menos duas distribuicoes")
+        raise ValueError("a tendência precisa de ao menos duas distribuições")
     x = list(range(len(series)))
     limpas = [np.asarray(s, dtype=float)[np.isfinite(np.asarray(s, dtype=float))]
               for s in series]
     if any(s.size == 0 for s in limpas):
-        raise ValueError("ha serie sem nenhum valor finito")
+        raise ValueError("há série sem nenhum valor finito")
 
     fig = go.Figure()
     alphas = np.linspace(0.12, 0.30, len(bandas))
@@ -216,7 +216,7 @@ def box_plot(
     normal em analise de risco, nao a excecao.
     """
     if len(series) != len(labels):
-        raise ValueError("um rotulo por serie")
+        raise ValueError("um rótulo por série")
     fig = go.Figure()
     for j, (s, nome) in enumerate(zip(series, labels)):
         s = np.asarray(s, dtype=float)
@@ -243,7 +243,7 @@ def overlay(
     labels: Sequence[str],
     bins: int = 80,
     cumulativa: bool = False,
-    titulo: str = "Sobreposicao",
+    titulo: str = "Sobreposição",
 ) -> go.Figure:
     """Varias distribuicoes num eixo so, com binning COMUM.
 
@@ -257,12 +257,12 @@ def overlay(
     dividir o eixo.
     """
     if len(series) != len(labels):
-        raise ValueError("um rotulo por serie")
+        raise ValueError("um rótulo por série")
     limpas = [np.asarray(s, dtype=float)[np.isfinite(np.asarray(s, dtype=float))]
               for s in series]
     limpas = [s for s in limpas if s.size]
     if not limpas:
-        raise ValueError("nenhuma serie com valores finitos")
+        raise ValueError("nenhuma série com valores finitos")
     lo = min(float(s.min()) for s in limpas)
     hi = max(float(s.max()) for s in limpas)
     if hi <= lo:
@@ -347,5 +347,5 @@ def convergencia(
             line_color=COR["alerta"],
             annotation_text=f"convergiu em {convergiu_em:,}",
         )
-    fig.update_layout(xaxis_title="iteracoes", yaxis_title=nome)
-    return _base(fig, f"Convergencia: {nome}", 360)
+    fig.update_layout(xaxis_title="iterações", yaxis_title=nome)
+    return _base(fig, f"Convergência: {nome}", 360)

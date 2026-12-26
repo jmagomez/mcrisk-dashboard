@@ -106,7 +106,7 @@ def t_copula_u(
     """
     if not np.isfinite(df) or df < DF_MINIMO:
         raise ValueError(
-            f"graus de liberdade da copula t devem ser >= {DF_MINIMO:g}; recebido {df!r}"
+            f"graus de liberdade da cópula t devem ser >= {DF_MINIMO:g}; recebido {df!r}"
         )
     P = np.atleast_2d(np.asarray(P, dtype=float))
     k = P.shape[0]
@@ -140,7 +140,7 @@ def copula_u(
     """
     if kind not in COPULAS_DISPONIVEIS:
         raise ValueError(
-            f"copula invalida: {kind!r}; use uma de {COPULAS_DISPONIVEIS}"
+            f"cópula inválida: {kind!r}; use uma de {COPULAS_DISPONIVEIS}"
         )
     P = np.atleast_2d(np.asarray(C, dtype=float))
     d = P.shape[0]
@@ -244,11 +244,11 @@ LIMITES_THETA = {
 
 def _valida_theta(kind: str, theta: float) -> float:
     if kind not in ARQUIMEDIANAS:
-        raise ValueError(f"familia invalida: {kind!r}; use uma de {ARQUIMEDIANAS}")
+        raise ValueError(f"família inválida: {kind!r}; use uma de {ARQUIMEDIANAS}")
     theta = float(theta)
     lo, hi = LIMITES_THETA[kind]
     if not np.isfinite(theta):
-        raise ValueError(f"theta nao finito para {kind}: {theta!r}")
+        raise ValueError(f"theta não finito para {kind}: {theta!r}")
     if theta < lo or theta > hi:
         raise ValueError(
             f"theta = {theta:g} fora da faixa suportada para {kind}: [{lo:g}, {hi:g}]"
@@ -335,7 +335,7 @@ def theta_from_tau(kind: str, tau: float) -> float:
     feito por bissecao - monotona e bem-comportada, converge sempre.
     """
     if kind not in ARQUIMEDIANAS:
-        raise ValueError(f"familia invalida: {kind!r}; use uma de {ARQUIMEDIANAS}")
+        raise ValueError(f"família inválida: {kind!r}; use uma de {ARQUIMEDIANAS}")
     tau = float(tau)
     if not -1.0 < tau < 1.0:
         raise ValueError(f"tau deve estar em (-1, 1), recebido {tau}")
@@ -343,13 +343,13 @@ def theta_from_tau(kind: str, tau: float) -> float:
     if tau <= 0.0:
         if kind in ("clayton", "gumbel"):
             raise ValueError(
-                f"a copula {kind} so representa dependencia POSITIVA; tau = "
-                f"{tau:g} nao e atingivel. Use frank para dependencia negativa, "
+                f"a cópula {kind} só representa dependência POSITIVA; tau = "
+                f"{tau:g} não é atingível. Use frank para dependência negativa, "
                 f"ou gaussian/t para uma matriz com sinais mistos."
             )
         raise ValueError(
             "tau <= 0 na frank exige theta negativo, que a amostragem por "
-            "frailty deste modulo nao cobre; use gaussian ou t"
+            "frailty deste módulo não cobre; use gaussian ou t"
         )
     if kind == "clayton":
         theta = 2.0 * tau / (1.0 - tau)
@@ -370,8 +370,8 @@ def theta_from_tau(kind: str, tau: float) -> float:
     if theta > hi:
         raise ValueError(
             f"tau = {tau:g} exigiria theta = {theta:g}, acima do limite de "
-            f"{hi:g} para {kind}. Dependencia tao forte nao e distinguivel de "
-            f"comonotonia com precisao de float64."
+            f"{hi:g} para {kind}. Dependência tão forte não é distinguível de "
+            f"comonotonia com precisão de float64."
         )
     return float(max(lo, min(hi, theta)))
 
@@ -403,7 +403,7 @@ def pseudo_observacoes(x: np.ndarray) -> np.ndarray:
         raise ValueError("x deve ser 2D (n_observacoes x n_variaveis)")
     n = x.shape[0]
     if n < 5:
-        raise ValueError(f"{n} observacoes: poucas demais para ajustar copula")
+        raise ValueError(f"{n} observações: poucas demais para ajustar cópula")
     return stats.rankdata(x, axis=0) / (n + 1.0)
 
 
@@ -508,15 +508,15 @@ def fit_copula(
     avisos_gerais = []
     if not finito.all():
         avisos_gerais.append(
-            f"{int((~finito).sum())} observacoes descartadas por nao serem finitas."
+            f"{int((~finito).sum())} observações descartadas por não serem finitas."
         )
     dados = dados[finito]
     n = dados.shape[0]
     if n < 20:
         avisos_gerais.append(
-            f"So {n} observacoes. A estimativa do parametro de dependencia e "
-            f"instavel e a comparacao entre familias, que se decide na cauda, "
-            f"nao tem informacao suficiente para ser levada a serio."
+            f"Só {n} observações. A estimativa do parâmetro de dependência é "
+            f"instável e a comparação entre famílias, que se decide na cauda, "
+            f"não tem informação suficiente para ser levada a sério."
         )
 
     U = pseudo_observacoes(dados)
@@ -526,12 +526,12 @@ def fit_copula(
     out: list[ResultadoCopula] = []
     for fam in familias:
         if fam not in ARQUIMEDIANAS:
-            raise ValueError(f"familia invalida: {fam!r}; use de {ARQUIMEDIANAS}")
+            raise ValueError(f"família inválida: {fam!r}; use de {ARQUIMEDIANAS}")
         lo, hi = LIMITES_THETA[fam]
         if tau_amostral <= 0 and fam in ("clayton", "gumbel"):
             avisos_gerais.append(
-                f"tau amostral = {tau_amostral:.3f} (nao positivo): {fam} so "
-                f"representa dependencia positiva e foi descartada."
+                f"tau amostral = {tau_amostral:.3f} (não positivo): {fam} só "
+                f"representa dependência positiva e foi descartada."
             )
             continue
 
@@ -547,13 +547,13 @@ def fit_copula(
             options={"xatol": 1e-8},
         )
         if not res.success or not np.isfinite(res.fun):
-            avisos_gerais.append(f"{fam}: a maximizacao nao convergiu; descartada.")
+            avisos_gerais.append(f"{fam}: a maximização não convergiu; descartada.")
             continue
         out.append(ResultadoCopula(fam, res.x, -res.fun, n, avisos_gerais))
 
     if not out:
         raise ValueError(
-            "nenhuma familia arquimediana pode ser ajustada a estes dados "
+            "nenhuma família arquimediana pode ser ajustada a estes dados "
             f"(tau amostral = {tau_amostral:.3f})"
         )
     out.sort(key=lambda r: r.aic)
@@ -615,7 +615,7 @@ def spearman_from_theta(kind: str, theta: float) -> float:
 def theta_from_spearman(kind: str, rho_s: float) -> float:
     """Theta que produz o rho de Spearman pedido, por interpolacao inversa."""
     if kind not in ARQUIMEDIANAS:
-        raise ValueError(f"familia invalida: {kind!r}; use uma de {ARQUIMEDIANAS}")
+        raise ValueError(f"família inválida: {kind!r}; use uma de {ARQUIMEDIANAS}")
     rho_s = float(rho_s)
     if not -1.0 < rho_s < 1.0:
         raise ValueError(f"rho de Spearman deve estar em (-1, 1), recebido {rho_s}")
@@ -623,16 +623,16 @@ def theta_from_spearman(kind: str, rho_s: float) -> float:
     if rho_s <= rhos[0]:
         if rho_s <= 0.0:
             raise ValueError(
-                f"as copulas arquimedianas deste modulo so representam "
-                f"dependencia POSITIVA; rho = {rho_s:g} nao e atingivel. Use "
-                f"gaussian ou t para correlacao negativa ou de sinais mistos."
+                f"as cópulas arquimedianas deste módulo só representam "
+                f"dependência POSITIVA; rho = {rho_s:g} não é atingível. Use "
+                f"gaussian ou t para correlação negativa ou de sinais mistos."
             )
         return float(thetas[0])
     if rho_s >= rhos[-1]:
         raise ValueError(
-            f"rho = {rho_s:g} exige dependencia acima do que a familia {kind} "
-            f"alcanca com theta <= {LIMITES_THETA[kind][1]:g} "
-            f"(maximo medido: {rhos[-1]:.4f})"
+            f"rho = {rho_s:g} exige dependência acima do que a família {kind} "
+            f"alcança com theta <= {LIMITES_THETA[kind][1]:g} "
+            f"(máximo medido: {rhos[-1]:.4f})"
         )
     return float(np.interp(rho_s, rhos, thetas))
 
@@ -641,7 +641,7 @@ def rho_medio_fora_da_diagonal(C: np.ndarray) -> float:
     """Media dos rho fora da diagonal - o unico numero que uma permutavel usa."""
     C = np.atleast_2d(np.asarray(C, dtype=float))
     if C.ndim != 2 or C.shape[0] != C.shape[1]:
-        raise ValueError("a matriz de correlacao precisa ser quadrada")
+        raise ValueError("a matriz de correlação precisa ser quadrada")
     if C.shape[0] < 2:
         return 0.0
     fora = ~np.eye(C.shape[0], dtype=bool)
