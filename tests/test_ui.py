@@ -46,7 +46,7 @@ def add_var(at: AppTest, vid: int, label: str, dist: str, params: dict) -> AppTe
 
 
 def campo_formula(at: AppTest):
-    return next(t for t in at.text_input if t.label == "Expressao")
+    return next(t for t in at.text_input if t.label == "Expressão")
 
 
 def botao(at: AppTest, trecho: str):
@@ -70,7 +70,7 @@ def rodar_soma_de_normais(iteracoes: int = 50_000, metodo: str = "lhs") -> AppTe
     add_var(at, 1, "x", "normal", {"mu": 10, "sigma": 2})
     add_var(at, 2, "y", "normal", {"mu": 5, "sigma": 1})
     campo_formula(at).set_value("x + y").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     return at
 
@@ -83,19 +83,19 @@ def rodar_soma_de_normais(iteracoes: int = 50_000, metodo: str = "lhs") -> AppTe
 def test_app_abre_sem_erro_e_sem_numeros_pre_preenchidos():
     """A promessa do README: nada vem preenchido."""
     at = novo_app()
-    assert at.title[0].value.startswith("Simulacao de Monte Carlo")
+    assert at.title[0].value.startswith("Simulação de Monte Carlo")
     assert len(at.tabs) == 6
     # Nenhuma variavel definida => nenhuma metrica de resultado na tela
     assert len(at.metric) == 0
     # E o unico botao disponivel e o de adicionar variavel
-    assert len(at.button) == 1 and "Adicionar variavel" in at.button[0].label
+    assert len(at.button) == 1 and "Adicionar variável" in at.button[0].label
 
 
 def test_mensagem_orienta_quando_nao_ha_variaveis():
     at = novo_app()
     textos = " ".join(i.value for i in at.info)
-    assert "Nenhuma variavel definida" in textos
-    assert "ao menos uma variavel valida" in textos
+    assert "Nenhuma variável definida" in textos
+    assert "ao menos uma variável válida" in textos
 
 
 # ---------------------------------------------------------------------------
@@ -106,7 +106,7 @@ def test_mensagem_orienta_quando_nao_ha_variaveis():
 def test_fluxo_completo_produz_resultado_correto():
     """O numero que aparece na tela bate com a solucao fechada?"""
     at = rodar_soma_de_normais()
-    assert abs(num(metrica(at, "Media")) - 15.0) < 0.05
+    assert abs(num(metrica(at, "Média")) - 15.0) < 0.05
     assert abs(num(metrica(at, "Desvio-padrao")) - np.sqrt(5.0)) < 0.05
 
 
@@ -119,13 +119,13 @@ def test_percentis_exibidos_batem_com_a_teoria(p, rotulo):
 
 def test_metricas_secundarias_sao_coerentes():
     at = rodar_soma_de_normais()
-    assert num(metrica(at, "Minimo")) < num(metrica(at, "Media"))
-    assert num(metrica(at, "Maximo")) > num(metrica(at, "Media"))
+    assert num(metrica(at, "Mínimo")) < num(metrica(at, "Média"))
+    assert num(metrica(at, "Máximo")) > num(metrica(at, "Média"))
     # Normal: assimetria e curtose de excesso proximas de zero
     assert abs(num(metrica(at, "Assimetria"))) < 0.1
     assert abs(num(metrica(at, "Curtose (excesso)"))) < 0.15
     # CV = desvio/media = sqrt(5)/15
-    assert abs(num(metrica(at, "Coef. de variacao")) - np.sqrt(5) / 15) < 0.01
+    assert abs(num(metrica(at, "Coef. de variação")) - np.sqrt(5) / 15) < 0.01
 
 
 def test_var_e_cvar_aparecem_e_cvar_e_mais_extremo():
@@ -147,13 +147,13 @@ def test_probabilidade_de_limiar_e_exibida_e_complementar():
 def test_semente_torna_o_resultado_reproduzivel():
     a = rodar_soma_de_normais(iteracoes=5000)
     b = rodar_soma_de_normais(iteracoes=5000)
-    assert metrica(a, "Media") == metrica(b, "Media")
+    assert metrica(a, "Média") == metrica(b, "Média")
     assert metrica(a, "P95") == metrica(b, "P95")
 
 
 def test_monte_carlo_simples_tambem_funciona():
     at = rodar_soma_de_normais(iteracoes=50_000, metodo="mc")
-    assert abs(num(metrica(at, "Media")) - 15.0) < 0.1
+    assert abs(num(metrica(at, "Média")) - 15.0) < 0.1
 
 
 # ---------------------------------------------------------------------------
@@ -165,7 +165,7 @@ def test_aviso_de_erro_padrao_invalido_sob_lhs():
     """A ressalva metodologica precisa chegar ao usuario, nao so ao README."""
     at = rodar_soma_de_normais(metodo="lhs")
     avisos = " ".join(w.value for w in at.warning)
-    assert "NAO" in avisos and "Latin Hypercube" in avisos
+    assert "NÃO" in avisos and "Latin Hypercube" in avisos
 
 
 def test_sem_aviso_de_lhs_quando_o_metodo_e_monte_carlo():
@@ -177,7 +177,7 @@ def test_sem_aviso_de_lhs_quando_o_metodo_e_monte_carlo():
 def test_nota_sobre_independencia_aparece_nos_resultados():
     at = rodar_soma_de_normais(metodo="lhs")
     infos = " ".join(i.value for i in at.info)
-    assert "NAO sao independentes" in infos
+    assert "NÃO são independentes" in infos
 
 
 # ---------------------------------------------------------------------------
@@ -191,7 +191,7 @@ def test_tornado_ordena_a_variavel_dominante_em_primeiro():
     add_var(at, 1, "a", "normal", {"mu": 0, "sigma": 1})
     add_var(at, 2, "b", "normal", {"mu": 0, "sigma": 1})
     campo_formula(at).set_value("10*a + b").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     # Localiza por COLUNA, nao por posicao. "variavel" sozinha deixou de
     # identificar: as tabelas de cenario e de contribuicao para a variancia
@@ -212,7 +212,7 @@ def test_modelo_nao_monotono_dispara_aviso_de_r2_na_tela():
     add_var(at, 1, "a", "normal", {"mu": 0, "sigma": 1})
     add_var(at, 2, "b", "normal", {"mu": 0, "sigma": 1})
     campo_formula(at).set_value("a * b").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     avisos = " ".join(w.value for w in at.warning)
     assert "Sobol" in avisos
 
@@ -228,7 +228,7 @@ def test_formula_invalida_e_bloqueada_com_mensagem():
     campo_formula(at).set_value("x + inexistente").run()
     erros = " ".join(e.value for e in at.error)
     assert "inexistente" in erros
-    assert botao(at, "Rodar simulacao").disabled
+    assert botao(at, "Rodar simulação").disabled
 
 
 @pytest.mark.parametrize(
@@ -249,7 +249,7 @@ def test_tentativa_de_injecao_de_codigo_e_bloqueada_na_interface(ataque):
     campo_formula(at).set_value(ataque).run()
     assert not at.exception, [str(e.value) for e in at.exception]
     assert at.error, "a interface deveria exibir uma mensagem de erro"
-    assert botao(at, "Rodar simulacao").disabled, "o botao deveria ficar bloqueado"
+    assert botao(at, "Rodar simulação").disabled, "o botao deveria ficar bloqueado"
 
 
 def test_parametro_invalido_mostra_erro_e_nao_quebra():
@@ -272,7 +272,7 @@ def test_triangular_com_ordem_invalida_e_recusada():
     for k, v in (("minimo", 10.0), ("moda", 1.0), ("maximo", 5.0)):
         at.number_input(key=f"p1_{k}").set_value(v).run()
     erros = " ".join(e.value for e in at.error)
-    assert "minimo <= moda <= maximo" in erros
+    assert "mínimo <= moda <= máximo" in erros
 
 
 def test_duas_variaveis_identicas_nao_derrubam_o_app():
@@ -289,9 +289,9 @@ def test_duas_variaveis_identicas_nao_derrubam_o_app():
     add_var(at, 2, "custo_b", "normal", {"mu": 100, "sigma": 10})
     assert not at.exception, [str(e.value) for e in at.exception]
     campo_formula(at).set_value("custo_a + custo_b").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
-    assert abs(num(metrica(at, "Media")) - 200.0) < 1.0
+    assert abs(num(metrica(at, "Média")) - 200.0) < 1.0
 
 
 def test_tres_variaveis_identicas_tambem_funcionam():
@@ -304,7 +304,7 @@ def test_tres_variaveis_identicas_tambem_funcionam():
 def test_botao_de_rodar_fica_desabilitado_sem_formula():
     at = novo_app()
     add_var(at, 1, "x", "normal", {"mu": 0, "sigma": 1})
-    assert botao(at, "Rodar simulacao").disabled
+    assert botao(at, "Rodar simulação").disabled
 
 
 # ---------------------------------------------------------------------------
@@ -329,9 +329,9 @@ def test_distribuicoes_pela_interface_batem_com_a_media_teorica(
     at.number_input[0].set_value(50_000).run()
     add_var(at, 1, "v", dist, params)
     campo_formula(at).set_value("v").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
-    obtida = num(metrica(at, "Media"))
+    obtida = num(metrica(at, "Média"))
     assert abs(obtida - media_teorica) / max(abs(media_teorica), 1) < 0.02, (
         f"{dist}: media exibida {obtida} vs teorica {media_teorica}"
     )
@@ -346,10 +346,10 @@ def test_discreta_customizada_respeita_as_probabilidades():
     at.text_input(key="val1").set_value("0, 100").run()
     at.text_input(key="prb1").set_value("0.8, 0.2").run()
     campo_formula(at).set_value("evento").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     # media teorica = 0.8*0 + 0.2*100 = 20
-    assert abs(num(metrica(at, "Media")) - 20.0) < 0.5
+    assert abs(num(metrica(at, "Média")) - 20.0) < 0.5
 
 
 def test_probabilidades_que_nao_somam_um_geram_aviso():
@@ -383,16 +383,16 @@ def test_aba_de_correlacao_aparece_com_duas_variaveis():
     add_var(at, 1, "x", "normal", {"mu": 10, "sigma": 2})
     add_var(at, 2, "y", "normal", {"mu": 5, "sigma": 1})
     # com 2 variaveis validas surge o checkbox de aplicar correlacao
-    assert any("Aplicar correlacao" in c.label for c in at.checkbox)
+    assert any("Aplicar correlação" in c.label for c in at.checkbox)
     avisos = " ".join(w.value for w in at.warning)
-    assert "correlacao tambem nao e causalidade" in avisos.lower()
+    assert "correlação também não é causalidade" in avisos.lower()
 
 
 def test_uma_variavel_so_nao_oferece_correlacao():
     at = novo_app()
     add_var(at, 1, "x", "normal", {"mu": 0, "sigma": 1})
     infos = " ".join(i.value for i in at.info)
-    assert "ao menos duas variaveis validas" in infos
+    assert "ao menos duas variáveis válidas" in infos
 
 
 # ---------------------------------------------------------------------------
@@ -420,14 +420,14 @@ def test_ajuste_avisa_com_amostra_pequena():
     at = novo_app()
     at.text_area(key="fit_txt").set_value("1,2,3,4,5,6,7,8,9,10").run()
     avisos = " ".join(w.value for w in at.warning)
-    assert "observacoes" in avisos and "exploratorio" in avisos
+    assert "observações" in avisos and "exploratório" in avisos
 
 
 def test_ajuste_recusa_menos_de_cinco_observacoes():
     at = novo_app()
     at.text_area(key="fit_txt").set_value("1,2,3").run()
     infos = " ".join(i.value for i in at.info)
-    assert "ao menos 5 observacoes" in infos
+    assert "ao menos 5 observações" in infos
 
 
 # ---------------------------------------------------------------------------
@@ -461,7 +461,7 @@ def _ligar_correlacao(at: AppTest, rho: float = 0.6) -> AppTest:
     # A caixa nao tem `key` (o app grava o retorno direto em session_state),
     # entao ela e localizada pelo rotulo. Localizar por indice quebraria a cada
     # caixa nova acrescentada acima dela.
-    caixas = [c for c in at.checkbox if "correlacao" in (c.label or "").lower()]
+    caixas = [c for c in at.checkbox if "correlação" in (c.label or "").lower()]
     assert caixas, "caixa de aplicar correlacao nao encontrada"
     caixas[0].set_value(True).run()
     assert not at.exception, [str(e.value) for e in at.exception]
@@ -488,7 +488,7 @@ def test_copula_t_mostra_o_coeficiente_de_dependencia_de_cauda():
     at.radio(key="dependence").set_value("t").run()
     assert not at.exception, [str(e.value) for e in at.exception]
     textos = " ".join(i.value for i in at.info)
-    assert "dependencia de cauda" in textos
+    assert "dependência de cauda" in textos
     assert "zero" in textos.lower(), (
         "o contraste com a Gaussiana e a informacao que justifica a escolha"
     )
@@ -507,7 +507,7 @@ def test_simulacao_com_copula_t_roda_pela_interface():
     at = _com_duas_variaveis(30_000)
     _ligar_correlacao(at, 0.6)
     at.radio(key="dependence").set_value("t").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     res = at.session_state["resultado"]
     assert res.spec.dependence == "t"
@@ -518,7 +518,7 @@ def test_tabela_de_correlacao_obtida_aparece_apos_simular():
     """O motor manda o usuario conferir esta tabela; ela precisa existir."""
     at = _com_duas_variaveis(30_000)
     _ligar_correlacao(at, 0.6)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     titulos = " ".join(m.value for m in at.markdown)
     assert "Obtida na amostra" in titulos and "Pedida" in titulos
@@ -527,7 +527,7 @@ def test_tabela_de_correlacao_obtida_aparece_apos_simular():
 def test_correlacao_obtida_bate_com_a_pedida_na_tela():
     at = _com_duas_variaveis(40_000)
     _ligar_correlacao(at, 0.6)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     tabelas = [d.value for d in at.dataframe
                if hasattr(d.value, "shape") and d.value.shape == (2, 2)]
     assert tabelas, "matrizes 2x2 nao encontradas na tela"
@@ -538,29 +538,29 @@ def test_correlacao_obtida_bate_com_a_pedida_na_tela():
 
 def test_sem_correlacao_a_secao_explica_em_vez_de_sumir():
     at = _com_duas_variaveis()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     legendas = " ".join(c.value for c in at.caption)
     assert "independentes" in legendas
 
 
 def test_painel_de_cenario_condicional_recorta_a_amostra():
     at = _com_duas_variaveis(30_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     legendas = " ".join(c.value for c in at.caption)
-    assert "iteracoes" in legendas, "o painel condicional precisa reportar a contagem"
+    assert "iterações" in legendas, "o painel condicional precisa reportar a contagem"
 
 
 def test_cenario_de_estresse_roda_e_reporta_delta():
     at = _com_duas_variaveis(20_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     at.number_input(key="est_a_mu").set_value(5.0).run()
-    botao(at, "Rodar cenario de estresse").click().run()
+    botao(at, "Rodar cenário de estresse").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     tabelas = [d.value for d in at.dataframe
                if hasattr(d.value, "columns") and "delta" in d.value.columns]
     assert tabelas, "tabela de estresse nao apareceu"
-    linha = tabelas[-1].set_index("metrica").loc["media"]
+    linha = tabelas[-1].set_index("metrica").loc["média"]
     assert float(linha["delta"]) == pytest.approx(5.0, abs=0.15), (
         "deslocar mu de 'a' em 5 tem de deslocar a media de a+b em 5"
     )
@@ -568,9 +568,9 @@ def test_cenario_de_estresse_roda_e_reporta_delta():
 
 def test_estresse_avisa_que_o_cenario_nao_tem_probabilidade_do_modelo():
     at = _com_duas_variaveis(20_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     at.number_input(key="est_a_mu").set_value(3.0).run()
-    botao(at, "Rodar cenario de estresse").click().run()
+    botao(at, "Rodar cenário de estresse").click().run()
     avisos = " ".join(w.value for w in at.warning)
     assert "probabilidade" in avisos
 
@@ -582,7 +582,7 @@ def test_estresse_avisa_que_o_cenario_nao_tem_probabilidade_do_modelo():
 
 def test_os_quatro_metodos_de_sensibilidade_estao_na_tela():
     at = _com_duas_variaveis(10_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     escolhas = [r for r in at.radio if r.key == "sens_metodo"]
     assert escolhas, "o seletor de metodo de sensibilidade precisa existir"
     # `.options` traz os rotulos formatados, nao os valores; o contrato que
@@ -598,25 +598,25 @@ def test_os_quatro_metodos_de_sensibilidade_estao_na_tela():
 
 def test_metodo_condicional_desenha_o_spider_e_reporta_swing():
     at = _com_duas_variaveis(10_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     at.radio(key="sens_metodo").set_value("condicional").run()
     assert not at.exception, [str(e.value) for e in at.exception]
     tabelas = [d.value for d in at.dataframe
                if hasattr(d.value, "columns") and "swing" in d.value.columns]
     assert tabelas, "a tabela de swing por faixa nao apareceu"
     infos = " ".join(i.value for i in at.info)
-    assert "NAO" in infos and "monotona" in infos
+    assert "NÃO" in infos and "monótona" in infos
 
 
 def test_contribuicao_para_variancia_reporta_o_que_sobra():
     """A parte nao explicada nao pertence a nenhuma entrada, e a tela precisa
     dizer isso -- senao o usuario le as fracoes como se somassem 100%."""
     at = _com_duas_variaveis(10_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     at.radio(key="sens_metodo").set_value("variancia").run()
     assert not at.exception, [str(e.value) for e in at.exception]
     rotulos = [m.label for m in at.metric]
-    assert "Nao explicada" in rotulos and "Variancia explicada" in rotulos
+    assert "Não explicada" in rotulos and "Variância explicada" in rotulos
     tabelas = [d.value for d in at.dataframe
                if hasattr(d.value, "columns")
                and "fracao_variancia" in d.value.columns]
@@ -625,7 +625,7 @@ def test_contribuicao_para_variancia_reporta_o_que_sobra():
 
 def test_painel_de_significancia_de_cenario_aparece_e_ordena():
     at = _com_duas_variaveis(20_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     tabelas = [d.value for d in at.dataframe
                if hasattr(d.value, "columns")
@@ -636,7 +636,7 @@ def test_painel_de_significancia_de_cenario_aparece_e_ordena():
 
 def test_painel_de_convergencia_reporta_criterio_e_nao_so_um_grafico():
     at = _com_duas_variaveis(20_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     tabelas = [d.value for d in at.dataframe
                if hasattr(d.value, "columns")
                and "iteracoes_ate_convergir" in d.value.columns]
@@ -647,8 +647,8 @@ def test_painel_de_convergencia_reporta_criterio_e_nao_so_um_grafico():
 def test_estatisticas_menos_comuns_estao_disponiveis():
     at = rodar_soma_de_normais(iteracoes=20_000)
     rotulos = [m.label for m in at.metric]
-    for esperado in ("Moda", "Desvio absoluto medio", "Amplitude",
-                     "Semi-desvio (abaixo da media)", "Semi-variancia"):
+    for esperado in ("Moda", "Desvio absoluto médio", "Amplitude",
+                     "Semi-desvio (abaixo da média)", "Semi-variancia"):
         assert esperado in rotulos, f"falta a metrica {esperado}"
     assert any("Pearson" in r for r in rotulos), (
         "as duas convencoes de curtose precisam aparecer nomeadas"
@@ -658,7 +658,7 @@ def test_estatisticas_menos_comuns_estao_disponiveis():
 def test_semi_desvio_exibido_bate_com_a_teoria():
     """X~N(10,2), Y~N(5,1) => saida N(15, sqrt(5)); semi-desvio = sigma/sqrt(2)."""
     at = rodar_soma_de_normais(iteracoes=50_000)
-    obtido = num(metrica(at, "Semi-desvio (abaixo da media)"))
+    obtido = num(metrica(at, "Semi-desvio (abaixo da média)"))
     assert abs(obtido - np.sqrt(5.0) / np.sqrt(2.0)) < 0.05
 
 
@@ -721,7 +721,7 @@ def test_simulacao_com_arquimediana_roda_pela_interface():
     at = _com_duas_variaveis(15_000)
     _ligar_correlacao(at, 0.6)
     at.radio(key="dependence").set_value("clayton").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     res = at.session_state["resultado"]
     assert res.spec.dependence == "clayton"
@@ -731,7 +731,7 @@ def test_simulacao_com_arquimediana_roda_pela_interface():
 
 def test_comparacao_de_distribuicoes_oferece_os_quatro_formatos():
     at = _com_duas_variaveis(10_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     escolhas = [r for r in at.radio if r.key == "cmp_tipo"]
     assert escolhas, "o seletor de visualizacao comparada nao apareceu"
     assert len(escolhas[0].options) == 4
@@ -742,11 +742,11 @@ def test_comparacao_de_distribuicoes_oferece_os_quatro_formatos():
 
 def test_tendencia_com_uma_serie_so_orienta_em_vez_de_quebrar():
     at = _com_duas_variaveis(8_000)
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     at.radio(key="cmp_tipo").set_value("tendencia").run()
     assert not at.exception, [str(e.value) for e in at.exception]
     infos = " ".join(i.value for i in at.info)
-    assert "duas distribuicoes" in infos
+    assert "duas distribuições" in infos
 
 
 def test_incerteza_de_parametro_esta_disponivel_apos_o_ajuste():
