@@ -112,20 +112,20 @@ def check_correlation_matrix(C: np.ndarray) -> list[str]:
     C = np.asarray(C, dtype=float)
     errs: list[str] = []
     if C.ndim != 2 or C.shape[0] != C.shape[1]:
-        return ["matriz de correlacao deve ser quadrada"]
+        return ["matriz de correlação deve ser quadrada"]
     if not np.allclose(C, C.T, atol=1e-8):
-        errs.append("matriz nao e simetrica")
+        errs.append("matriz não é simétrica")
     if not np.allclose(np.diag(C), 1.0, atol=1e-8):
         errs.append("diagonal deve ser 1.0")
     if np.any(np.abs(C) > 1.0 + 1e-12):
-        errs.append("ha coeficientes fora de [-1, 1]")
+        errs.append("há coeficientes fora de [-1, 1]")
     if not errs:
         eig = np.linalg.eigvalsh(C)
         if eig.min() < -1e-10:
             errs.append(
-                f"matriz nao e positiva semidefinida (menor autovalor = "
-                f"{eig.min():.4g}); as correlacoes especificadas sao mutuamente "
-                f"incompativeis"
+                f"matriz não é positiva semidefinida (menor autovalor = "
+                f"{eig.min():.4g}); as correlações especificadas são mutuamente "
+                f"incompatíveis"
             )
     return errs
 
@@ -218,7 +218,7 @@ def iman_conover(
     if np.linalg.eigvalsh(C_work).min() <= 0:
         if not repair_psd:
             raise np.linalg.LinAlgError(
-                "matriz alvo nao e positiva definida; correlacoes incompativeis"
+                "matriz alvo não é positiva definida; correlações incompatíveis"
             )
         C_work = nearest_psd_correlation(C_work)
 
@@ -283,7 +283,7 @@ def correlation_error(
     tgt = np.asarray(target, dtype=float)
     if got.shape != tgt.shape:
         raise ValueError(
-            f"correlacao obtida {got.shape} nao bate com a alvo {tgt.shape}"
+            f"correlação obtida {got.shape} não bate com a alvo {tgt.shape}"
         )
     diff = got - tgt
     off = ~np.eye(diff.shape[0], dtype=bool)

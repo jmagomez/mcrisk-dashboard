@@ -108,7 +108,7 @@ def test_copula_invalida_e_recusada():
     # valida, e o teste foi atualizado em vez de removido: um teste que checa
     # a recusa de nomes desconhecidos continua util, so precisa de um nome que
     # de fato nao exista.
-    with pytest.raises(ValueError, match="copula invalida"):
+    with pytest.raises(ValueError, match="cópula inválida"):
         copula.copula_u("joe", P2, 100, np.random.default_rng(0))
 
 
@@ -172,13 +172,13 @@ def test_copula_t_avisa_sobre_a_conversao_aproximada():
 
 def test_copula_sem_matriz_de_correlacao_e_recusada():
     vs = [Variable("a", "A", "normal", {"mu": 0.0, "sigma": 1.0})]
-    with pytest.raises(ValueError, match="copula exige"):
+    with pytest.raises(ValueError, match="cópula exige"):
         run(SimulationSpec(variables=vs, formula="a", iterations=100,
                            dependence="gaussian"))
 
 
 def test_esquema_de_dependencia_invalido_e_recusado():
-    with pytest.raises(ValueError, match="dependencia invalido"):
+    with pytest.raises(ValueError, match="dependência inválido"):
         run(_duas_normais("joe"))
 
 
@@ -188,11 +188,11 @@ def test_motor_aceita_as_arquimedianas_e_registra_a_calibragem():
         assert r.n == 8_000
         assert np.isfinite(r.output).all()
         texto = " ".join(r.notes)
-        assert f"Copula {fam} calibrada em theta" in texto, (
+        assert f"Cópula {fam} calibrada em theta" in texto, (
             "o theta usado precisa aparecer: e o unico numero que liga o rho "
             "pedido a dependencia de cauda efetiva"
         )
-        assert "Dependencia de cauda" in texto
+        assert "Dependência de cauda" in texto
 
 
 def test_gl_invalido_na_spec_e_recusado():
@@ -220,7 +220,7 @@ def test_iman_conover_continua_sendo_o_padrao():
 
 def _modelo_custo() -> SimulationSpec:
     return SimulationSpec(
-        variables=[Variable("c", "Custo", "normal", {"mu": 100.0, "sigma": 20.0}),
+        variables=[Variable("c", "custo", "normal", {"mu": 100.0, "sigma": 20.0}),
                    Variable("q", "Qtd", "triangular",
                             {"minimo": 8.0, "moda": 10.0, "maximo": 15.0})],
         formula="c * q", iterations=60_000, seed=7,
@@ -241,7 +241,7 @@ def test_condicional_avisa_quando_a_amostra_e_pequena():
     r = run(_modelo_custo())
     cen = scenarios.conditional(r, lambda v: v["c"] > 175.0, "cauda")
     assert cen.n < scenarios.MIN_ITERACOES_CONDICIONAL
-    assert any("poucos pontos" in a or "iteracoes no cenario" in a for a in cen.avisos)
+    assert any("poucos pontos" in a or "iterações no cenário" in a for a in cen.avisos)
 
 
 def test_condicional_sem_nenhuma_iteracao_nao_inventa_estatistica():
@@ -254,7 +254,7 @@ def test_condicional_sem_nenhuma_iteracao_nao_inventa_estatistica():
 
 def test_condicional_recusa_mascara_de_forma_errada():
     r = run(_modelo_custo())
-    with pytest.raises(ValueError, match="mascara"):
+    with pytest.raises(ValueError, match="máscara"):
         scenarios.conditional(r, lambda v: np.array([True, False]), "ruim")
 
 

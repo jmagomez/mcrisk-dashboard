@@ -64,7 +64,7 @@ def test_variancia_nao_explicada_aparece_em_modelo_nao_linear():
     y = X[:, 0] * X[:, 1]
     cv = sensitivity.contribution_to_variance(X, y, ["a", "b"])
     assert cv.nao_explicada > 0.9
-    assert any("NAO e explicada" in w for w in cv.warnings)
+    assert any("NÃO é explicada" in w for w in cv.warnings)
 
 
 def test_ordem_de_entrada_e_registrada():
@@ -134,7 +134,7 @@ def test_faixa_pequena_demais_gera_aviso_em_vez_de_grafico_bonito():
     cond = sensitivity.change_in_output_statistic(
         X, X[:, 0], ["a", "b"], bins=20, min_por_faixa=30
     )
-    assert any("instavel" in w for w in cond.warnings)
+    assert any("instável" in w for w in cond.warnings)
 
 
 @pytest.mark.parametrize("stat", list(sensitivity.STATS_CONDICIONAIS))
@@ -150,13 +150,13 @@ def test_toda_estatistica_condicional_declarada_funciona(stat):
 
 def test_estatistica_condicional_invalida_e_recusada():
     X = np.random.default_rng(0).normal(size=(500, 1))
-    with pytest.raises(ValueError, match="estatistica invalida"):
+    with pytest.raises(ValueError, match="estatística inválida"):
         sensitivity.change_in_output_statistic(X, X[:, 0], ["a"], stat="mediana_movel")
 
 
 def test_bins_demais_para_a_amostra_e_recusado():
     X = np.random.default_rng(0).normal(size=(10, 1))
-    with pytest.raises(ValueError, match="nao dao para"):
+    with pytest.raises(ValueError, match="não dão para"):
         sensitivity.change_in_output_statistic(X, X[:, 0], ["a"], bins=10)
 
 
@@ -217,14 +217,14 @@ def test_cenario_vazio_avisa_em_vez_de_quebrar():
     r = _tres_normais("a + b", n=5_000, seed=16)
     sig = scenarios.scenario_significance(r, alvo=lambda y: y > 1e9)
     assert sig.n == 0
-    assert any("Nenhuma iteracao" in a for a in sig.avisos)
+    assert any("Nenhuma iteração" in a for a in sig.avisos)
     assert np.isnan(sig.significancia).all()
 
 
 def test_cenario_estreito_avisa_sobre_instabilidade():
     r = _tres_normais("a + b", n=5_000, seed=17)
     sig = scenarios.scenario_significance(r, percentil=99.0, n_minimo=100)
-    assert any("instavel" in a for a in sig.avisos)
+    assert any("instável" in a for a in sig.avisos)
 
 
 def test_alvo_e_percentil_juntos_sao_recusados():
@@ -293,14 +293,14 @@ def test_media_proxima_de_zero_avisa_em_vez_de_nunca_convergir():
     y = rng.normal(0.0, 1.0, 20_000)
     r = conv.monitor(y, ("media",), tolerancia=0.01, passo=1_000)
     assert r.convergiu_em["media"] is None
-    assert any("Nao convergiu" in a for a in r.avisos)
+    assert any("Não convergiu" in a for a in r.avisos)
 
 
 def test_amostra_de_lhs_recebe_aviso_sobre_independencia():
     rng = np.random.default_rng(27)
     y = rng.normal(10.0, 2.0, 5_000)
     r = conv.monitor(y, ("media",), passo=500, metodo_amostragem="lhs")
-    assert any("nao sao independentes" in a.lower() for a in r.avisos)
+    assert any("não são independentes" in a.lower() for a in r.avisos)
     r_mc = conv.monitor(y, ("media",), passo=500, metodo_amostragem="mc")
     assert not any("independentes" in a.lower() for a in r_mc.avisos)
 
@@ -491,7 +491,7 @@ def test_arquimedianas_recusam_dependencia_negativa_com_mensagem_util():
 
 
 def test_dependencia_forte_demais_e_recusada_em_vez_de_saturar_em_silencio():
-    with pytest.raises(ValueError, match="alcanca"):
+    with pytest.raises(ValueError, match="alcança"):
         copula.theta_from_spearman("clayton", 0.999999)
 
 
@@ -534,7 +534,7 @@ def test_ajuste_de_copula_com_dependencia_negativa_recusa_as_positivas():
     rng = np.random.default_rng(49)
     a = rng.normal(size=3_000)
     b = -a + rng.normal(scale=0.3, size=3_000)
-    with pytest.raises(ValueError, match="nenhuma familia"):
+    with pytest.raises(ValueError, match="nenhuma família"):
         copula.fit_copula(a, b, familias=("clayton", "gumbel"))
 
 
@@ -551,7 +551,7 @@ def test_motor_avisa_que_a_arquimediana_achata_a_matriz():
     r = run(SimulationSpec(variables=vs, formula="a+b+c", iterations=8_000,
                            seed=51, correlation=C, dependence="clayton"))
     texto = " ".join(r.notes)
-    assert "PERMUTAVEIS" in texto
+    assert "PERMUTÁVEIS" in texto
     assert "DESCARTADA" in texto
 
 
@@ -657,7 +657,7 @@ def test_bootstrap_com_poucas_replicas_avisa():
     x = stats.norm(0.0, 1.0).rvs(100, random_state=73)
     inc = fitting.parameter_uncertainty(x, "normal", replicas=50,
                                         rng=np.random.default_rng(74))
-    assert any("instaveis" in a for a in inc.avisos)
+    assert any("instáveis" in a for a in inc.avisos)
 
 
 def test_bootstrap_com_dados_de_menos_e_recusado():
@@ -680,7 +680,7 @@ def test_media_de_modelos_avisa_quando_a_vencedora_domina():
     x = stats.norm(100.0, 5.0).rvs(3_000, random_state=76)
     res = fitting.fit_many(x, ["normal", "logistic", "gumbel_r"])
     ma = fitting.model_average(res)
-    assert any("praticamente indistinguivel" in a for a in ma.avisos)
+    assert any("praticamente indistinguível" in a for a in ma.avisos)
 
 
 def test_mistura_e_sorteio_de_familia_nao_media_de_quantis():

@@ -114,4 +114,4 @@ def test_parametros_invalidos_sao_rejeitados():
 
 def test_nota_sobre_independencia_diferencia_os_metodos():
     assert "i.i.d" in effective_iterations_note("mc")
-    assert "NAO sao independentes" in effective_iterations_note("lhs")
+    assert "NÃO são independentes" in effective_iterations_note("lhs")

@@ -63,7 +63,7 @@ def conditional(
     mask = np.asarray(condicao(dados), dtype=bool)
     if mask.shape != (result.n,):
         raise ValueError(
-            f"a condicao devolveu mascara de forma {mask.shape}, esperado {(result.n,)}"
+            f"a condição devolveu máscara de forma {mask.shape}, esperado {(result.n,)}"
         )
     y = result.output[mask]
     y = y[np.isfinite(y)]
@@ -72,15 +72,15 @@ def conditional(
     frac = n / result.n if result.n else 0.0
     if n == 0:
         avisos.append(
-            "Nenhuma iteracao satisfez a condicao. O cenario e possivel no modelo, "
-            "mas nao apareceu nesta amostra -- aumente as iteracoes ou relaxe o corte."
+            "Nenhuma iteração satisfez a condição. O cenário é possível no modelo, "
+            "mas não apareceu nesta amostra -- aumente as iterações ou relaxe o corte."
         )
         return CenarioCondicional(nome, 0, 0.0, {}, avisos)
     if n < MIN_ITERACOES_CONDICIONAL:
         avisos.append(
-            f"Apenas {n} iteracoes no cenario ({frac:.3%} da amostra). Percentis e "
-            f"CVaR calculados sobre tao poucos pontos tem erro grande; trate-os como "
-            f"indicacao de ordem de grandeza."
+            f"Apenas {n} iterações no cenário ({frac:.3%} da amostra). Percentis e "
+            f"CVaR calculados sobre tão poucos pontos tem erro grande; trate-os como "
+            f"indicação de ordem de grandeza."
         )
     resumo = dict(describe(y))
     resumo["var_95"] = value_at_risk(y, 0.95)
@@ -118,7 +118,7 @@ def aplicar_overrides(
     desconhecidas = set(overrides) - nomes
     if desconhecidas:
         raise KeyError(
-            f"variaveis inexistentes no modelo: {', '.join(sorted(desconhecidas))}"
+            f"variáveis inexistentes no modelo: {', '.join(sorted(desconhecidas))}"
         )
     novas: List[Variable] = []
     for v in spec.variables:
@@ -174,9 +174,9 @@ def stress(
         for k in chaves
     }
     avisos = [
-        "Cenario de estresse: a distribuicao de entrada foi alterada. O resultado "
-        "e condicional a esse mundo hipotetico e NAO tem a probabilidade do modelo "
-        "original -- nao o leia como percentil da distribuicao base."
+        "Cenário de estresse: a distribuição de entrada foi alterada. O resultado "
+        "é condicional a esse mundo hipotético e NÃO tem a probabilidade do modelo "
+        "original -- não o leia como percentil da distribuição base."
     ]
     return CenarioEstresse(nome, rb, re_, delta, delta_pct, avisos)
 
@@ -300,13 +300,13 @@ def scenario_significance(
     avisos: List[str] = []
     if not finito.all():
         avisos.append(
-            f"{int((~finito).sum())} iteracoes descartadas por conterem valores "
-            f"nao finitos."
+            f"{int((~finito).sum())} iterações descartadas por conterem valores "
+            f"não finitos."
         )
     y_ok, X_ok = y[finito], X[finito]
     n_total = y_ok.shape[0]
     if n_total == 0:
-        raise ValueError("nenhuma iteracao finita para analisar")
+        raise ValueError("nenhuma iteração finita para analisar")
 
     if percentil is not None:
         if not 0.0 < percentil < 100.0:
@@ -314,17 +314,17 @@ def scenario_significance(
         corte = float(np.percentile(y_ok, percentil))
         if cauda == "superior":
             mascara = y_ok > corte
-            nome = f"{nome}: saida acima do P{percentil:g}"
+            nome = f"{nome}: saída acima do P{percentil:g}"
         elif cauda == "inferior":
             mascara = y_ok < corte
-            nome = f"{nome}: saida abaixo do P{percentil:g}"
+            nome = f"{nome}: saída abaixo do P{percentil:g}"
         else:
             raise ValueError("cauda deve ser 'superior' ou 'inferior'")
     else:
         mascara = np.asarray(alvo(y_ok), dtype=bool)
         if mascara.shape != y_ok.shape:
             raise ValueError(
-                f"a mascara do alvo tem forma {mascara.shape}, esperado "
+                f"a máscara do alvo tem forma {mascara.shape}, esperado "
                 f"{y_ok.shape}"
             )
 
@@ -333,8 +333,8 @@ def scenario_significance(
     k = X_ok.shape[1]
     if n == 0:
         avisos.append(
-            "Nenhuma iteracao atingiu o cenario. Ou o alvo e impossivel no "
-            "modelo, ou e raro demais para esta quantidade de iteracoes."
+            "Nenhuma iteração atingiu o cenário. Ou o alvo é impossível no "
+            "modelo, ou é raro demais para esta quantidade de iterações."
         )
         vazio = np.full(k, np.nan)
         return SignificanciaCenario(
@@ -345,10 +345,10 @@ def scenario_significance(
         )
     if n < n_minimo:
         avisos.append(
-            f"So {n} iteracoes atingiram o cenario ({fracao:.2%}). Abaixo de "
-            f"{n_minimo} a mediana do subconjunto e instavel e o limiar de "
-            f"{limiar:g} passa a ser cruzado por ruido de amostragem. Rode com "
-            f"mais iteracoes antes de agir sobre este ranking."
+            f"Só {n} iterações atingiram o cenário ({fracao:.2%}). Abaixo de "
+            f"{n_minimo} a mediana do subconjunto é instável e o limiar de "
+            f"{limiar:g} passa a ser cruzado por ruído de amostragem. Rode com "
+            f"mais iterações antes de agir sobre este ranking."
         )
 
     mediana_geral = np.median(X_ok, axis=0)
@@ -361,7 +361,7 @@ def scenario_significance(
     significancia[~vivos] = 0.0
     if not vivos.all():
         avisos.append(
-            "Variaveis constantes na amostra (significancia 0 por construcao): "
+            "Variáveis constantes na amostra (significância 0 por construção): "
             + ", ".join(result.labels[j] for j in np.flatnonzero(~vivos))
         )
 
