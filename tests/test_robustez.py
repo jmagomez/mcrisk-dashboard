@@ -182,7 +182,7 @@ def test_matriz_identidade_nao_altera_as_marginais():
 def test_divisao_por_zero_nao_derruba_e_e_contabilizada():
     v = Variable("x", "X", "discrete_uniform", {"a": 0.0, "b": 3.0})
     r = run(SimulationSpec(variables=[v], formula="1 / x", iterations=5_000, seed=6))
-    assert any("nao finita" in n for n in r.notes), (
+    assert any("não finita" in n for n in r.notes), (
         "iteracoes perdidas mudam a distribuicao dos resultados e precisam "
         "aparecer, nao serem descartadas em silencio"
     )
@@ -193,7 +193,7 @@ def test_log_de_valor_nao_positivo_e_tratado():
     v = Variable("x", "X", "normal", {"mu": 0.0, "sigma": 5.0})
     r = run(SimulationSpec(variables=[v], formula="log(x)", iterations=5_000, seed=8))
     assert np.isfinite(r.output).sum() > 0
-    assert any("nao finita" in n for n in r.notes)
+    assert any("não finita" in n for n in r.notes)
 
 
 @pytest.mark.parametrize("expr", [
@@ -220,7 +220,7 @@ def test_variavel_definida_e_nao_usada_gera_aviso():
     vs = [Variable("a", "A", "normal", {"mu": 1.0, "sigma": 1.0}),
           Variable("b", "B", "normal", {"mu": 1.0, "sigma": 1.0})]
     r = run(SimulationSpec(variables=vs, formula="a", iterations=1_000, seed=1))
-    assert any("nao usadas" in n for n in r.notes)
+    assert any("não usadas" in n for n in r.notes)
 
 
 # ---------------------------------------------------------------------------
@@ -288,7 +288,7 @@ def test_iteracoes_insuficientes_sao_recusadas(n):
 
 def test_metodo_de_amostragem_invalido_e_recusado():
     v = Variable("x", "X", "normal", {"mu": 0.0, "sigma": 1.0})
-    with pytest.raises(ValueError, match="metodo"):
+    with pytest.raises(ValueError, match="método"):
         run(SimulationSpec(variables=[v], formula="x", iterations=100, method="sobol"))
 
 

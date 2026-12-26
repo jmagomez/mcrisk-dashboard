@@ -51,7 +51,7 @@ def botao(at, trecho):
 
 
 def campo_formula(at):
-    return next(t for t in at.text_input if t.label == "Expressao")
+    return next(t for t in at.text_input if t.label == "Expressão")
 
 
 def metrica(at, rotulo):
@@ -167,7 +167,7 @@ def _rodar_com_correlacao(rho: float, onde: str, iteracoes: int = 30_000):
     at.run()
 
     campo_formula(at).set_value("x + y").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
     return at
 
@@ -290,7 +290,7 @@ def test_rotulos_duplicados_nao_quebram_a_aba_de_correlacao():
     at = novo_app()
     add_var(at, 1, "custo", "normal", {"mu": 100, "sigma": 10})
     add_var(at, 2, "custo", "normal", {"mu": 50, "sigma": 5})
-    c = [x for x in at.checkbox if "Aplicar correlacao" in x.label]
+    c = [x for x in at.checkbox if "Aplicar correlação" in x.label]
     if c:
         c[0].set_value(True).run()
     assert not at.exception, [str(e.value) for e in at.exception]
@@ -300,7 +300,7 @@ def test_rotulos_duplicados_bloqueiam_a_simulacao():
     at = novo_app()
     add_var(at, 1, "custo", "normal", {"mu": 100, "sigma": 10})
     add_var(at, 2, "custo", "normal", {"mu": 50, "sigma": 5})
-    assert not any("Rodar simulacao" in b.label for b in at.button), (
+    assert not any("Rodar simulação" in b.label for b in at.button), (
         "o botao de rodar nao deveria estar disponivel com rotulos ambiguos"
     )
 
@@ -358,6 +358,6 @@ def test_renomear_resolve_e_libera_a_simulacao():
     at.text_input(key="lab2").set_value("custo_b").run()
     assert not at.exception, [str(e.value) for e in at.exception]
     campo_formula(at).set_value("custo + custo_b").run()
-    botao(at, "Rodar simulacao").click().run()
+    botao(at, "Rodar simulação").click().run()
     assert not at.exception, [str(e.value) for e in at.exception]
-    assert abs(num(metrica(at, "Media")) - 150.0) < 1.0
+    assert abs(num(metrica(at, "Média")) - 150.0) < 1.0

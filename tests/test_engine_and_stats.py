@@ -97,7 +97,7 @@ def test_variavel_nao_usada_gera_aviso():
         iterations=1000,
     )
     r = run(spec)
-    assert any("nao usadas" in n for n in r.notes)
+    assert any("não usadas" in n for n in r.notes)
 
 
 def test_saida_nao_finita_gera_aviso():
@@ -108,7 +108,7 @@ def test_saida_nao_finita_gera_aviso():
         seed=3,
     )
     r = run(spec)
-    assert any("nao finita" in n for n in r.notes)
+    assert any("não finita" in n for n in r.notes)
     d = summary.describe(r.output)
     assert d["n_nao_finitos"] > 0
 
