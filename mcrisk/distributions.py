@@ -462,7 +462,7 @@ _SPECS: List[DistSpec] = [
     # ---------------- discretas ----------------
     DistSpec(
         key="bernoulli",
-        label="Bernoulli (evento sim/nao)",
+        label="Bernoulli (evento sim/não)",
         kind="discrete",
         params=[Param("p", "probabilidade de ocorrência")],
         builder=lambda p: stats.bernoulli(p),
