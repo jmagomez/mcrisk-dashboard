@@ -121,6 +121,30 @@ test("com resultado na tela, os graficos cabem e os numeros usam virgula", async
   await expect(page.locator("#conteudores")).toBeVisible();
 });
 
+// Campo sem <label> associado e anunciado so como "caixa de selecao", e a tela
+// tem uma por variavel. A varredura passa por todas as abas COM um modelo rodado:
+// vazias, elas nao mostram os campos que tinham o defeito.
+test("nenhuma aba tem violacao de acessibilidade (WCAG A e AA)", async () => {
+  await definirVariavel(page, 0, "x", "normal", { mu: 10, sigma: 2 });
+  await definirVariavel(page, 1, "y", "normal", { mu: 5, sigma: 1 });
+  await definirFormula(page, "x + y");
+  await rodar(page);
+  await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+
+  const abas = page.locator(".abas button");
+  for (let i = 0; i < (await abas.count()); i++) {
+    await abas.nth(i).click();
+    await expect(abas.nth(i)).toHaveAttribute("aria-current", "true");
+    const violacoes = await page.evaluate(async () => {
+      const r = await window.axe.run(document, {
+        runOnly: ["wcag2a", "wcag2aa", "wcag21aa"],
+      });
+      return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(", ")}`);
+    });
+    expect(violacoes, `aba ${i + 1}`).toEqual([]);
+  }
+});
+
 // ---------------------------------------------------------------------------
 // 2. Digitacao real — o defeito relatado
 // ---------------------------------------------------------------------------
