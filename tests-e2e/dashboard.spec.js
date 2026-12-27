@@ -88,6 +88,39 @@ test("no celular nenhuma aba passa da largura da tela", async () => {
   }
 });
 
+// O teste acima visita a aba Resultados vazia. Com graficos desenhados ela pedia
+// 1.457px numa tela de 1.024, e a CDF saia cortada: o defeito so existe com dado.
+test("com resultado na tela, os graficos cabem e os numeros usam virgula", async () => {
+  await definirVariavel(page, 0, "x", "normal", { mu: 10, sigma: 2 });
+  await definirFormula(page, "x");
+  await rodar(page);
+  await expect(page.locator("#valpb")).toHaveText(/^\d{1,3},\d{2}%$/);
+
+  const original = page.viewportSize();
+  try {
+    for (const largura of [1024, 375]) {
+      await page.setViewportSize({ width: largura, height: 812 });
+      await expect
+        .poll(
+          () =>
+            page.evaluate(() => {
+              const d = document.documentElement;
+              return d.scrollWidth - d.clientWidth;
+            }),
+          { message: `largura ${largura}` }
+        )
+        .toBeLessThanOrEqual(0);
+    }
+  } finally {
+    await page.setViewportSize(original);
+  }
+
+  // O botao que aparece ao terminar leva aos resultados.
+  await page.locator('.abas button[data-aba="modelo"]').click();
+  await page.locator("#verres").click();
+  await expect(page.locator("#conteudores")).toBeVisible();
+});
+
 // ---------------------------------------------------------------------------
 // 2. Digitacao real — o defeito relatado
 // ---------------------------------------------------------------------------
