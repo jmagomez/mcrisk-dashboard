@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Simulação de Monte Carlo para análise de risco no navegador: distribuições, correlação, VaR e CVaR, sensibilidade e ajuste a dados. Nenhum dado sai da sua máquina.">
 <title>mcrisk — Monte Carlo para Análise de Risco</title>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
@@ -64,7 +65,7 @@
   .nota{border-left:3px solid var(--azul);background:#eff6ff;padding:10px 14px;
     border-radius:0 6px 6px 0;margin:10px 0;font-size:13.5px}
   .dica{color:var(--cinza);font-size:12.5px;margin-top:6px}
-  code{background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
+  code{color:var(--texto);background:#f3f4f6;padding:1px 5px;border-radius:4px;font-size:13px}
   /* minmax(0,..): com 1fr puro a coluna nao encolhe abaixo do conteudo, e o Plotly,
      desenhado com a aba ainda oculta, sai com 700px e empurra a pagina para o lado. */
   .graficos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -103,7 +104,7 @@
 </div>
 
 <nav class="abas oculto" id="abas">
-  <button data-aba="vars" class="ativa">1 · Variáveis</button>
+  <button data-aba="vars" class="ativa" aria-current="true">1 · Variáveis</button>
   <button data-aba="corr">2 · Correlação</button>
   <button data-aba="modelo">3 · Modelo</button>
   <button data-aba="result">4 · Resultados</button>
@@ -729,8 +730,10 @@ const OPCOES = { displayModeBar: false, responsive: true };
 $("abas").addEventListener("click", (e) => {
   const aba = e.target.dataset ? e.target.dataset.aba : null;
   if (!aba) return;
-  document.querySelectorAll(".abas button").forEach(b =>
-    b.classList.toggle("ativa", b.dataset.aba === aba));
+  document.querySelectorAll(".abas button").forEach(b => {
+    b.classList.toggle("ativa", b.dataset.aba === aba);
+    b.setAttribute("aria-current", String(b.dataset.aba === aba));
+  });
   document.querySelectorAll(".painel").forEach(p =>
     p.classList.toggle("oculto", p.id !== "painel-" + aba));
   // Plotly precisa recalcular tamanho quando o container sai de display:none
@@ -865,23 +868,23 @@ function renderVars() {
     let campos = "";
     if (v.dist === "discrete_custom") {
       campos = `<div class="linha">
-        <div><label>Valores (separados por vírgula)</label>
-          <input data-id="${v.id}" data-campo="values" value="${esc(v.values)}"
+        <div><label for="c-${v.id}-values">Valores (separados por vírgula)</label>
+          <input id="c-${v.id}-values" data-id="${v.id}" data-campo="values" value="${esc(v.values)}"
                  placeholder="ex.: 0, 1000, 5000"></div>
-        <div><label>Probabilidades</label>
-          <input data-id="${v.id}" data-campo="probs" value="${esc(v.probs)}"
+        <div><label for="c-${v.id}-probs">Probabilidades</label>
+          <input id="c-${v.id}-probs" data-id="${v.id}" data-campo="probs" value="${esc(v.probs)}"
                  placeholder="ex.: 0.7, 0.2, 0.1"></div></div>`;
     } else if (v.dist === "empirical") {
-      campos = `<div><label>Série histórica</label>
-        <textarea rows="3" data-id="${v.id}" data-campo="data">${esc(v.data)}</textarea></div>
+      campos = `<div><label for="c-${v.id}-data">Série histórica</label>
+        <textarea id="c-${v.id}-data" rows="3" data-id="${v.id}" data-campo="data">${esc(v.data)}</textarea></div>
         <div class="aviso">A reamostragem empírica NUNCA gera valores fora do mínimo/máximo
         observados. Se o risco relevante está na cauda, este método o subestima por construção.</div>`;
     } else if (spec) {
       campos = `<div class="grade">` + spec.params.map(p => {
         const val = v.params[p.name] !== undefined && v.params[p.name] !== null
           ? v.params[p.name] : "";
-        return `<div><label title="${esc(p.help || "")}">${esc(p.label)}</label>
-          <input type="number" step="any" data-id="${v.id}" data-param="${p.name}"
+        return `<div><label for="p-${v.id}-${p.name}" title="${esc(p.help || "")}">${esc(p.label)}</label>
+          <input id="p-${v.id}-${p.name}" type="number" step="any" data-id="${v.id}" data-param="${p.name}"
                  value="${val}" placeholder="obrigatório"></div>`;
       }).join("") + `</div>`;
       if (spec.notes) campos += `<div class="nota">${esc(spec.notes)}</div>`;
@@ -890,11 +893,11 @@ function renderVars() {
 
     div.innerHTML = `
       <div class="topo">
-        <div><label>Rótulo</label>
-          <input data-id="${v.id}" data-campo="label" value="${esc(v.label)}"
+        <div><label for="c-${v.id}-label">Rótulo</label>
+          <input id="c-${v.id}-label" data-id="${v.id}" data-campo="label" value="${esc(v.label)}"
                  placeholder="ex.: Preço unitário"></div>
-        <div><label>Distribuição</label>
-          <select data-id="${v.id}" data-campo="dist">
+        <div><label for="c-${v.id}-dist">Distribuição</label>
+          <select id="c-${v.id}-dist" data-id="${v.id}" data-campo="dist">
             ${CATALOGO.map(s => `<option value="${s.key}"${s.key === v.dist ? " selected" : ""}>${esc(s.label)}</option>`).join("")}
           </select></div>
         <div style="flex:0 0 auto"><button class="mini" data-remove="${v.id}">remover</button></div>
@@ -1112,10 +1115,11 @@ function renderCorr() {
   for (let i = 0; i < nomes.length; i++) {
     html += `<tr><th>${esc(nomes[i])}</th>`;
     for (let j = 0; j < nomes.length; j++) {
-      if (i === j) { html += `<td style="color:#9ca3af">1</td>`; continue; }
+      if (i === j) { html += `<td style="color:var(--cinza)">1</td>`; continue; }
       const chave = i + "_" + j;
       const val = corrM[chave] !== undefined ? corrM[chave] : "";
       html += `<td><input type="number" step="0.05" min="-1" max="1" style="width:88px"
+        aria-label="correlação entre ${esc(nomes[i])} e ${esc(nomes[j])}"
         data-corr="${chave}" value="${val}"></td>`;
     }
     html += "</tr>";
