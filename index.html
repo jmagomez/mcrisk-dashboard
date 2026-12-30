@@ -322,12 +322,16 @@
       <p class="sub">Compare candidatas por máxima verossimilhança. Use o resultado para
         escolher a distribuição de uma variável na aba 1.</p>
 
-      <label for="fitdados">Valores (vírgulas ou quebras de linha)</label>
+      <label for="fitdados">Valores (um por linha, ou separados por ; ou vírgula)</label>
       <textarea id="fitdados" rows="5" placeholder="ex.: 12.4, 15.1, 9.8, 14.2, …"></textarea>
       <div style="margin-top:8px">
         <button class="sec" id="fitarquivo">⬆ Carregar CSV</button>
         <input type="file" id="arqcsv" accept=".csv,text/csv" class="oculto">
-        <span id="fitarqmsg" class="dica"></span>
+        <span id="fitarqmsg" class="dica" role="status"></span>
+        <div id="fitcolunas" class="oculto" style="max-width:320px;margin-top:8px">
+          <label for="fitcoluna">Coluna do arquivo</label>
+          <select id="fitcoluna"></select>
+        </div>
       </div>
 
       <div id="fitdesc"></div>
@@ -477,7 +481,7 @@
 // `tests/test_manifesto_web.py` compara esta lista com o diretorio e falha se
 // divergirem, para o defeito nao voltar pela mesma porta.
 const PY_ARQUIVOS = ["__init__.py","convergence.py","copula.py","correlation.py",
-                     "distributions.py","engine.py","fitting.py","formula.py",
+                     "distributions.py","engine.py","entrada.py","fitting.py","formula.py",
                      "sampling.py","scenarios.py","sensitivity.py","summary.py"];
 
 const COLA = `
@@ -485,7 +489,7 @@ import json
 import numpy as np
 from mcrisk import distributions as dists
 from mcrisk import correlation as corr_mod
-from mcrisk import fitting, sensitivity, summary
+from mcrisk import entrada, fitting, sensitivity, summary
 from mcrisk.engine import SimulationSpec, Variable, run, run_replicates
 from mcrisk.formula import validate_formula
 
@@ -526,6 +530,14 @@ def catalogo():
 
 def catalogo_ajuste():
     return json.dumps(list(fitting.FITTABLE.keys()))
+
+def ler_numeros(texto):
+    lido = entrada.ler_numeros(texto)
+    return json.dumps({"valores": lido.valores, "avisos": lido.avisos})
+
+def ler_csv(texto):
+    return json.dumps([{"nome": c.nome, "posicao": c.posicao, "valores": c.valores}
+                       for c in entrada.ler_csv(texto)])
 
 def validar(expr, nomes_json):
     ok, msg = validate_formula(expr, json.loads(nomes_json))
@@ -632,10 +644,13 @@ def simular(payload_json):
     return json.dumps(_limpa(saida))
 
 def csv_iteracoes(nome_saida):
+    import csv
     import io
     buf = io.StringIO()
     labels = ULTIMO["labels"]
-    buf.write(",".join([str(x) for x in labels] + [nome_saida]) + "\\n")
+    # csv.writer poe aspas em rotulo com virgula ("Preco, FOB"), que sem elas
+    # criaria uma coluna a mais no cabecalho.
+    csv.writer(buf, lineterminator="\\n").writerow([str(x) for x in labels] + [nome_saida])
     X, y = ULTIMO["inputs"], ULTIMO["output"]
     for i in range(y.size):
         linha = [repr(float(X[i, j])) for j in range(X.shape[1])] + [repr(float(y[i]))]
@@ -697,7 +712,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, c =>
 function fmt(x, casas = 4) {
   if (x === null || x === undefined || !isFinite(x)) return "—";
   const a = Math.abs(x);
-  if (a !== 0 && (a < 1e-4 || a >= 1e7)) return x.toExponential(3);
+  // Milhoes por extenso: "1.200e+7", com ponto, le-se 1.200 em portugues.
+  if (a !== 0 && (a < 1e-4 || a >= 1e15)) return x.toExponential(3).replace(".", ",");
   return x.toLocaleString("pt-BR", { maximumSignificantDigits: casas });
 }
 
@@ -714,10 +730,22 @@ function sanitizar(rotulo, i) {
   return s;
 }
 
-function parseLista(txt) {
-  if (!txt) return [];
-  return String(txt).split(/[,;\n\t]+/).map(s => parseFloat(String(s).trim()))
-    .filter(v => !isNaN(v));
+// Quem decide o que e numero e `mcrisk/entrada.py`, o mesmo da versao
+// Streamlit. Aqui fica so a memoria da ultima leitura de cada texto, porque
+// cada tecla consulta a mesma lista varias vezes.
+const leituras = new Map();
+function lerLista(txt) {
+  const t = String(txt || "");
+  if (!t.trim() || !py) return { valores: [], avisos: [] };
+  if (!leituras.has(t)) {
+    if (leituras.size > 40) leituras.clear();
+    leituras.set(t, JSON.parse(py.globals.get("ler_numeros")(t)));
+  }
+  return leituras.get(t);
+}
+function parseLista(txt) { return lerLista(txt).valores; }
+function avisosLista(txt) {
+  return lerLista(txt).avisos.map(a => `<div class="nota">${esc(a)}</div>`).join("");
 }
 
 const LAYOUT = { margin: { l: 52, r: 10, t: 36, b: 40 }, height: 330,
@@ -847,9 +875,12 @@ function errosVar(v) {
   }
 }
 
+// Compara o NOME na formula, nao o rotulo: "Preço" e "Preco" sao rotulos
+// diferentes e o mesmo nome.
 function duplicados() {
   const rot = validasVars().map(v => v.label);
-  return [...new Set(rot.filter(r => rot.filter(x => x === r).length > 1))];
+  const nomes = rot.map(r => sanitizar(r));
+  return [...new Set(rot.filter((_, i) => nomes.filter(n => n === nomes[i]).length > 1))];
 }
 
 // RECONSTRUCAO COMPLETA. So em mudancas estruturais: adicionar, remover,
@@ -868,7 +899,7 @@ function renderVars() {
     let campos = "";
     if (v.dist === "discrete_custom") {
       campos = `<div class="linha">
-        <div><label for="c-${v.id}-values">Valores (separados por vírgula)</label>
+        <div><label for="c-${v.id}-values">Valores (separados por ; ou vírgula)</label>
           <input id="c-${v.id}-values" data-id="${v.id}" data-campo="values" value="${esc(v.values)}"
                  placeholder="ex.: 0, 1000, 5000"></div>
         <div><label for="c-${v.id}-probs">Probabilidades</label>
@@ -932,6 +963,8 @@ function atualizarDerivados() {
             que você digitou.</div>`;
         }
       }
+      if (v.dist === "discrete_custom") html += avisosLista(v.values) + avisosLista(v.probs);
+      if (v.dist === "empirical") html += avisosLista(v.data);
       msg.innerHTML = html;
       desenharPrevia(v, errs.length === 0 && !!v.label);
     }
@@ -1046,12 +1079,23 @@ $("arqjson").addEventListener("change", async (e) => {
       });
     });
     if (spec.formula) $("formula").value = spec.formula;
+    if (spec.nome_saida) $("nomesaida").value = spec.nome_saida;
+    if (spec.replicas !== undefined) {
+      $("usarreplicas").checked = Number(spec.replicas) >= 2;
+      if (Number(spec.replicas) >= 2) $("nreplicas").value = spec.replicas;
+      $("nreplicas").disabled = !$("usarreplicas").checked;
+    }
+    if (spec.alfa) $("alfa").value = spec.alfa;
+    if (spec.cauda_da_perda) $("lado").value = spec.cauda_da_perda === "direita" ? "dir" : "esq";
+    limiarDoUsuario = spec.limiar !== undefined && spec.limiar !== null;
+    $("limiar").value = limiarDoUsuario ? spec.limiar : "";
     if (spec.iteracoes) $("iteracoes").value = spec.iteracoes;
     if (spec.metodo) $("metodo").value = spec.metodo;
     if (spec.semente !== undefined) $("seed").value = spec.semente;
     else if (spec.seed !== undefined) $("seed").value = spec.seed;
     corrM = {};
     corrAssinatura = null;
+    usarCorrLigado = false;
     const C = spec.correlacao || spec.correlation;
     if (Array.isArray(C)) {
       // A tela pede um triangulo so; preencher os dois com o mesmo numero
@@ -1059,7 +1103,7 @@ $("arqjson").addEventListener("change", async (e) => {
       for (let i = 0; i < C.length; i++)
         for (let j = i + 1; j < C.length; j++) {
           const val = Math.abs(C[i][j]) > 1e-12 ? C[i][j] : C[j][i];
-          if (Math.abs(val) > 1e-12) corrM[i + "_" + j] = val;
+          if (Math.abs(val) > 1e-12) corrM[vars_[i].id + "_" + vars_[j].id] = val;
         }
       usarCorrLigado = true;
     }
@@ -1075,6 +1119,8 @@ $("arqjson").addEventListener("change", async (e) => {
 
 // ---------------------------------------------------------------- correlacao
 
+// Chave = ids das duas variaveis, NUNCA a posicao na grade. Por posicao, remover
+// a variavel A passava a correlacao de (A, B) para (B, C), sem aviso.
 let corrM = {};
 let corrAssinatura = null;
 let usarCorrLigado = false;
@@ -1096,7 +1142,7 @@ function renderCorr() {
     return;
   }
   const nomes = vv.map(v => v.label);
-  const assin = JSON.stringify(nomes);
+  const assin = JSON.stringify(vv.map(v => [v.id, v.label]));
   if (assin === corrAssinatura) return;
   const ativo = document.activeElement;
   if (ativo && ativo.dataset && ativo.dataset.corr !== undefined) return;
@@ -1117,7 +1163,8 @@ function renderCorr() {
     for (let j = 0; j < nomes.length; j++) {
       if (i === j) { html += `<td style="color:var(--cinza)">1</td>`; continue; }
       const chave = i + "_" + j;
-      const val = corrM[chave] !== undefined ? corrM[chave] : "";
+      const guardado = corrM[vv[i].id + "_" + vv[j].id];
+      const val = guardado !== undefined ? guardado : "";
       html += `<td><input type="number" step="0.05" min="-1" max="1" style="width:88px"
         aria-label="correlação entre ${esc(nomes[i])} e ${esc(nomes[j])}"
         data-corr="${chave}" value="${val}"></td>`;
@@ -1138,18 +1185,23 @@ document.addEventListener("input", (e) => {
   const ds = e.target.dataset || {};
   if (ds.corr === undefined) return;
   const raw = e.target.value;
-  if (raw === "") delete corrM[ds.corr];
-  else corrM[ds.corr] = parseFloat(raw);
+  const vv = validasVars();
+  const [i, j] = ds.corr.split("_").map(Number);
+  if (!vv[i] || !vv[j]) return;
+  const chave = vv[i].id + "_" + vv[j].id;
+  if (raw === "") delete corrM[chave];
+  else corrM[chave] = parseFloat(raw);
   checarConflitos();
 });
 
 function matrizCorr() {
-  const k = validasVars().length;
+  const ids = validasVars().map(v => v.id);
+  const k = ids.length;
   const M = Array.from({ length: k }, (_, i) =>
     Array.from({ length: k }, (_, j) => (i === j ? 1 : 0)));
   for (const [chave, val] of Object.entries(corrM)) {
-    const [i, j] = chave.split("_").map(Number);
-    if (i < k && j < k && isFinite(val)) M[i][j] = val;
+    const [i, j] = chave.split("_").map(id => ids.indexOf(Number(id)));
+    if (i >= 0 && j >= 0 && isFinite(val)) M[i][j] = val;
   }
   return M;
 }
@@ -1198,6 +1250,11 @@ $("formula").addEventListener("input", renderFormula);
 
 // ---------------------------------------------------------------- rodar
 
+// Enquanto a pessoa nao escolhe um limiar, ele acompanha o modelo (P25 da
+// saida). Preso ao primeiro resultado, mudava-se o modelo e a tela mostrava
+// P(X <= limiar antigo) como se fosse uma escolha.
+let limiarDoUsuario = false;
+
 async function rodar() {
   const vv = validasVars();
   $("status").textContent = "Simulando…";
@@ -1216,7 +1273,7 @@ async function rodar() {
       replicas: $("usarreplicas").checked ? Number($("nreplicas").value) : 0,
       alfa: Number($("alfa").value),
       perda_esquerda: $("lado").value === "esq",
-      limiar: ultimoResultado && $("limiar").value !== "" ? Number($("limiar").value) : null,
+      limiar: limiarDoUsuario ? Number($("limiar").value) : null,
     };
     ultimoPayload = payload;
     const res = JSON.parse(py.globals.get("simular")(JSON.stringify(payload)));
@@ -1237,6 +1294,7 @@ $("verres").addEventListener("click", () => {
   document.querySelector('.abas button[data-aba="result"]').click();
   window.scrollTo(0, 0);
 });
+$("limiar").addEventListener("change", () => { limiarDoUsuario = $("limiar").value !== ""; });
 ["alfa", "lado", "limiar"].forEach(id => $(id).addEventListener("change", () => {
   if (ultimoResultado) rodar();
 }));
@@ -1308,12 +1366,13 @@ function mostrar(r) {
     r.percentis.map(p => `<tr><td>${p.p}</td><td>${fmt(p.valor)}</td>` +
       `<td>${fmt(p.lo)}</td><td>${fmt(p.hi)}</td></tr>`).join("");
 
-  if ($("limiar").value === "") $("limiar").value = r.limiar;
+  if (!limiarDoUsuario) $("limiar").value = r.limiar;
   $("rotpb").textContent = `P(X ≤ ${fmt(r.limiar)})`;
   $("valpb").textContent = (r.prob_abaixo * 100).toLocaleString("pt-BR",
     { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + "%";
 
-  const nivel = Math.round((1 - Number($("alfa").value)) * 100);
+  // Sem arredondar para inteiro: alfa 0,025 e VaR 97,5%, nao 98%.
+  const nivel = fmt((1 - Number($("alfa").value)) * 100);
   $("rotvar").textContent = `VaR ${nivel}%`;
   $("rotcvar").textContent = `CVaR ${nivel}%`;
   $("valvar").textContent = fmt(r.var);
@@ -1385,14 +1444,18 @@ function candidatasSelecionadas() {
 
 function atualizarDadosAjuste() {
   dadosAjuste = parseLista($("fitdados").value);
+  // Tabela e graficos do ajuste anterior nao valem para os dados novos.
+  $("fitres").classList.add("oculto");
+  $("fitstatus").textContent = "";
   if (dadosAjuste.length < 5) {
-    $("fitdesc").innerHTML = `<div class="nota">São necessárias ao menos 5 observações
+    $("fitdesc").innerHTML = avisosLista($("fitdados").value) +
+      `<div class="nota">São necessárias ao menos 5 observações
       numéricas. Encontrei ${dadosAjuste.length}.</div>`;
     $("ajustar").disabled = true;
     return;
   }
   const d = JSON.parse(py.globals.get("descrever_dados")(JSON.stringify(dadosAjuste)));
-  let html = `<div class="metricas">` + Object.entries(d).map(([k, v]) =>
+  let html = avisosLista($("fitdados").value) + `<div class="metricas">` + Object.entries(d).map(([k, v]) =>
     `<div class="metrica"><div class="rot">${k}</div><div class="val">${
       k === "n" ? v : fmt(v)}</div></div>`).join("") + `</div>`;
   if (d.n < 30) {
@@ -1409,26 +1472,31 @@ $("fitarquivo").addEventListener("click", () => $("arqcsv").click());
 $("arqcsv").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   if (!f) return;
-  const texto = await f.text();
-  const linhas = texto.split(/\r?\n/).filter(l => l.trim());
-  const sep = texto.includes(";") && !texto.includes(",") ? ";" : ",";
-  const matriz = linhas.map(l => l.split(sep));
-  const ncols = Math.max(...matriz.map(r => r.length));
-  let melhor = -1, melhorQtd = 0;
-  for (let c = 0; c < ncols; c++) {
-    const qtd = matriz.filter(r => r[c] !== undefined && !isNaN(parseFloat(r[c]))).length;
-    if (qtd > melhorQtd) { melhorQtd = qtd; melhor = c; }
-  }
-  if (melhor < 0) {
-    $("fitarqmsg").textContent = "Nenhuma coluna numérica encontrada.";
-  } else {
-    const vals = matriz.map(r => parseFloat(r[melhor])).filter(v => !isNaN(v));
-    $("fitdados").value = vals.join(", ");
-    $("fitarqmsg").textContent = `${vals.length} valores da coluna ${melhor + 1} de "${f.name}".`;
-    atualizarDadosAjuste();
-  }
+  // O Excel em portugues costuma gravar CSV em windows-1252, nao em UTF-8.
+  const bytes = await f.arrayBuffer();
+  let texto;
+  try { texto = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch (_) { texto = new TextDecoder("windows-1252").decode(bytes); }
+  colunasCsv = JSON.parse(py.globals.get("ler_csv")(texto));
+  nomeCsv = f.name;
+  $("fitcolunas").classList.toggle("oculto", colunasCsv.length < 2);
+  $("fitcoluna").innerHTML = colunasCsv.map((c, i) =>
+    `<option value="${i}">${esc(c.nome)} (${c.valores.length} valores)</option>`).join("");
+  if (!colunasCsv.length) $("fitarqmsg").textContent = "Nenhuma coluna numérica encontrada.";
+  else usarColunaCsv();
   e.target.value = "";
 });
+
+let colunasCsv = [];
+let nomeCsv = "";
+function usarColunaCsv() {
+  const c = colunasCsv[Number($("fitcoluna").value || 0)];
+  $("fitdados").value = c.valores.join("; ");
+  $("fitarqmsg").textContent =
+    `${c.valores.length} valores da coluna ${c.posicao} (${c.nome}) de "${nomeCsv}".`;
+  atualizarDadosAjuste();
+}
+$("fitcoluna").addEventListener("change", usarColunaCsv);
 
 $("ajustar").addEventListener("click", async () => {
   const cands = candidatasSelecionadas();
@@ -1544,7 +1612,9 @@ $("baixarjson").addEventListener("click", () => {
   const spec = {
     iteracoes: ultimoPayload.iteracoes, metodo: ultimoPayload.metodo,
     semente: ultimoPayload.seed, formula: ultimoPayload.formula,
-    replicas: ultimoPayload.replicas,
+    replicas: ultimoPayload.replicas, nome_saida: $("nomesaida").value,
+    alfa: ultimoPayload.alfa, limiar: ultimoPayload.limiar,
+    cauda_da_perda: ultimoPayload.perda_esquerda ? "esquerda" : "direita",
     variaveis: ultimoPayload.variaveis.map(v => ({
       nome: v.name, rotulo: v.label, distribuicao: v.dist,
       parametros: v.params, valores: v.values, probabilidades: v.probs, dados: v.data,
