@@ -89,6 +89,9 @@ COLUNAS = {
 ESTATISTICAS = {
     "media": "média",
     "desvio": "desvio-padrão",
+    "minimo": "mínimo",
+    "maximo": "máximo",
+    "curtose_excesso": "curtose (excesso)",
     "p05": "P5",
     "p10": "P10",
     "p50": "P50",
@@ -1628,7 +1631,7 @@ with aba_ajuste:
         desc = fitting.describe_data(dados)
         cc = st.columns(len(desc))
         for i, (k, val) in enumerate(desc.items()):
-            cc[i].metric(k, f"{int(val)}" if k == "n" else fmt(val, 4))
+            cc[i].metric(nome_estatistica(k), f"{int(val)}" if k == "n" else fmt(val, 4))
 
         if desc["n"] < 30:
             st.warning(
