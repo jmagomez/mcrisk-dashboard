@@ -185,7 +185,7 @@
       <p class="sub">Expressão que combina as entradas no resultado de interesse
         (lucro, VPL, custo total, duração do projeto).</p>
       <div id="nomesdisp" class="dica" style="margin-bottom:8px"></div>
-      <input type="text" id="formula" placeholder="ex.: (preco - custo_unitario) * volume - custo_fixo">
+      <input type="text" id="formula" aria-label="Fórmula da saída" aria-describedby="nomesdisp" placeholder="ex.: (preco - custo_unitario) * volume - custo_fixo">
       <div id="formsg"></div>
       <details>
         <summary>Funções disponíveis</summary>
@@ -227,8 +227,8 @@
 
         <h3>Distribuição do resultado</h3>
         <div class="graficos">
-          <div id="hist"></div>
-          <div id="cdf"></div>
+          <div id="hist" role="figure" aria-label="Histograma do resultado"></div>
+          <div id="cdf" role="figure" aria-label="Probabilidade acumulada do resultado"></div>
         </div>
 
         <div class="linha" style="margin-top:18px;align-items:flex-start">
@@ -276,7 +276,7 @@
 
         <details>
           <summary>Diagnóstico de convergência</summary>
-          <div id="conv"></div>
+          <div id="conv" role="figure" aria-label="Convergência da média"></div>
           <p class="dica">Estabilização visual é condição necessária, não suficiente: uma curva
             plana não garante que a cauda foi bem amostrada. Sob LHS a ordem das iterações é
             arbitrária, então leia apenas como diagnóstico qualitativo.</p>
@@ -291,7 +291,7 @@
             <option value="spearman">Correlação de posto (marginal)</option>
           </select>
         </div>
-        <div id="tornado"></div>
+        <div id="tornado" role="figure" aria-label="Sensibilidade do resultado a cada variável"></div>
         <div class="rolavel"><table id="tabsens"></table></div>
         <p class="dica" id="r2nota"></p>
 
@@ -301,7 +301,7 @@
             <label for="varscatter">Variável</label>
             <select id="varscatter"></select>
           </div>
-          <div id="scatter"></div>
+          <div id="scatter" role="figure" aria-label="Resultado contra a variável escolhida"></div>
           <p class="dica">Inspecione a forma: se a nuvem não for monótona, os índices do
             tornado são pouco confiáveis para esta variável.</p>
         </details>
@@ -374,8 +374,8 @@
           <select id="fitinspecionar"></select>
         </div>
         <div class="graficos" style="margin-top:12px">
-          <div id="fitdens"></div>
-          <div id="fitqq"></div>
+          <div id="fitdens" role="figure" aria-label="Dados e distribuição ajustada"></div>
+          <div id="fitqq" role="figure" aria-label="Quantis dos dados contra os da distribuição ajustada"></div>
         </div>
         <p class="dica">No Q-Q plot, olhe especialmente as PONTAS. Desvios no centro quase não
           afetam a decisão; desvios na cauda mudam completamente o VaR e a probabilidade de
@@ -1011,7 +1011,7 @@ function desenharPrevia(v, valida) {
   catch (e) { alvo.innerHTML = ""; return; }
   if (!r.amostra.length) { alvo.innerHTML = ""; return; }
   alvo.innerHTML = `<div class="linha" style="margin-top:8px">
-      <div style="flex:3;min-width:260px"><div id="prevg-${v.id}"></div></div>
+      <div style="flex:3;min-width:260px"><div id="prevg-${v.id}" role="figure" aria-label="Prévia da distribuição"></div></div>
       <div style="flex:2;min-width:180px"><table id="prevt-${v.id}"></table>
         <p class="dica">Prévia determinística (quantis igualmente espaçados), n=2.000.</p></div>
     </div>`;
