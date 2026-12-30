@@ -46,6 +46,8 @@ from typing import Dict, List, Sequence
 import numpy as np
 from scipy import stats
 
+from .formato import br
+
 ESTATISTICAS = ("media", "desvio", "p05", "p50", "p95")
 
 
@@ -260,7 +262,7 @@ def monitor(
     if nao_convergidas:
         avisos.append(
             "Não convergiu em "
-            + f"{n_total:,} iterações: "
+            + f"{br(n_total, ',')} iterações: "
             + ", ".join(nao_convergidas)
             + ". A simulação ainda vale - só não há garantia de que a "
             "estimativa esteja dentro da tolerância pedida."
