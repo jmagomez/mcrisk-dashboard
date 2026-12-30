@@ -43,6 +43,8 @@ from typing import Dict, List, Sequence
 import numpy as np
 from scipy import stats
 
+from .formato import br
+
 # Candidatas continuas oferecidas no ajuste. Todas com `fit` no scipy.
 FITTABLE = {
     "normal": stats.norm,
@@ -94,7 +96,7 @@ class FitResult:
             "KS_p_boot": self.ks_pvalue_bootstrap,
             "AD": self.ad_stat,
             "AD_p_boot": self.ad_pvalue_bootstrap,
-            "parametros": ", ".join(f"{p:.6g}" for p in self.params),
+            "parametros": "; ".join(br(p, ".6g") for p in self.params),
         }
 
 
@@ -637,20 +639,20 @@ def model_average(
     primeiro = float(w2.max())
     if primeiro >= limiar_dominancia:
         avisos.append(
-            f"A primeira colocada concentra {primeiro:.1%} do peso de Akaike. A "
+            f"A primeira colocada concentra {br(primeiro, '.1%')} do peso de Akaike. A "
             f"média de modelos aqui é praticamente indistinguível de usar só "
             f"ela: a incerteza de MODELO é pequena neste conjunto. (A de "
             f"PARÂMETRO continua existindo e é outra conta.)"
         )
     elif primeiro >= 0.6:
         avisos.append(
-            f"A primeira colocada tem {primeiro:.1%} do peso: há preferência "
+            f"A primeira colocada tem {br(primeiro, '.1%')} do peso: há preferência "
             f"clara, mas não decisiva. A média de modelos desloca pouco o corpo "
             f"da distribuição e mais a cauda, que é onde as famílias divergem."
         )
     else:
         avisos.append(
-            f"Maior peso = {primeiro:.1%}: os dados NÃO escolheram entre as "
+            f"Maior peso = {br(primeiro, '.1%')}: os dados NÃO escolheram entre as "
             f"famílias. Usar só a vencedora apresentaria como certa uma decisão "
             f"que foi quase empate - e o desempate cairia justamente na cauda, "
             f"que é a região com menos observações para decidir."
