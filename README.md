@@ -197,16 +197,16 @@ está fechada — ver abaixo.
 ### Motor e interface Streamlit — `pytest`
 
 ```bash
-pytest -q            # 544 casos, a partir de 336 funções de teste
+pytest -q
+pytest --collect-only -q | tail -1    # quantos casos existem hoje
 ```
 
-As duas contagens respondem a perguntas diferentes: **336** é quanto código de
-teste existe para ler e manter; **544** é quantas situações são efetivamente
-verificadas, porque `@pytest.mark.parametrize` multiplica uma função em vários
-casos. Dois casos ficam fora da execução padrão por serem marcados `slow`
+O número de casos não é escrito aqui porque envelhece a cada teste novo, e já
+envelheceu: em 30/12/2026 esta página citava menos funções do que o repositório
+tinha. Dois casos ficam fora da execução padrão por serem marcados `slow`
 (1M de iterações e Iman-Conover 500k × 6); rode-os com `pytest -m slow`.
 
-**448 de motor** — momentos teóricos vs. amostrais das 21 distribuições,
+**Motor** — momentos teóricos vs. amostrais das 21 distribuições,
 monotonicidade das ppf, preservação exata das marginais sob Iman-Conover,
 recuperação da correlação alvo, dependência de cauda das cópulas conferida
 contra a fórmula fechada, ganho de variância do LHS, ausência de viés,
@@ -215,11 +215,11 @@ ajuste, calibração dos testes de aderência, parâmetros degenerados e matrize
 impossíveis, forma do crescimento do custo, e 15 vetores de ataque contra o
 avaliador de fórmulas.
 
-**70 de interface** (`tests/test_ui.py`) — dirigem o app de ponta a ponta com
+**Interface** (`tests/test_ui.py`) — dirigem o app de ponta a ponta com
 `streamlit.testing.v1.AppTest` e conferem os números exibidos na tela contra a
 solução analítica.
 
-**26 de auditoria** (`tests/test_auditoria.py`) — os defeitos 1 a 4 acima,
+**Auditoria** (`tests/test_auditoria.py`) — os defeitos 1 a 4 acima,
 cada um verificado contra a versão defeituosa antes da correção.
 
 ### Versão de navegador — `Playwright`
@@ -228,7 +228,7 @@ cada um verificado contra a versão defeituosa antes da correção.
 cd tests-e2e && npm install && npx playwright install --with-deps chromium && npm test
 ```
 
-**13 testes de navegador** (`tests-e2e/dashboard.spec.js`), rodando contra a
+**Testes de navegador** (`tests-e2e/dashboard.spec.js`), rodando contra a
 árvore de trabalho num servidor local. Cobrem digitação, prévia das marginais,
 resultados contra solução analítica, correlação, validação de entradas,
 ajuste a dados, importação e exportação.
@@ -253,6 +253,7 @@ mcrisk/
   convergence.py     critério de parada com tolerância e confiança
   formula.py         avaliador seguro de fórmulas (AST + lista branca)
   engine.py          orquestração da simulação
+  entrada.py         leitura de números colados e de CSV, com vírgula decimal
   summary.py         estatísticas de saída e erro de simulação
   sensitivity.py     índices de sensibilidade e tornado
   fitting.py         MLE, AIC/BIC, K-S e A-D com bootstrap
@@ -260,8 +261,8 @@ app.py               interface Streamlit (completa)
 charts.py            figuras do dashboard (fora do pacote: o motor não depende de Plotly)
 tools/benchmark.py   gera todos os números do BENCHMARK.md
 index.html           interface de navegador (Pyodide), publicada no GitHub Pages
-tests/               544 casos de motor e da interface Streamlit
-tests-e2e/           13 testes de navegador (Playwright)
+tests/               testes de motor e da interface Streamlit
+tests-e2e/           testes de navegador (Playwright)
 ```
 
 ---

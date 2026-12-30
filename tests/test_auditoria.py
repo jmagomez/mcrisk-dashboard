@@ -177,7 +177,7 @@ def test_correlacao_de_um_triangulo_so_e_respeitada_na_simulacao(onde):
     """Var(x+y) = 2 + 2*rho. Se o app dividir rho por 2, o desvio denuncia."""
     rho = 0.8
     at = _rodar_com_correlacao(rho, onde)
-    desvio = num(metrica(at, "Desvio-padrao"))
+    desvio = num(metrica(at, "Desvio-padrão"))
     esperado_certo = np.sqrt(2 + 2 * rho)
     esperado_metade = np.sqrt(2 + 2 * (rho / 2))
     assert abs(desvio - esperado_certo) < abs(desvio - esperado_metade), (
@@ -189,7 +189,7 @@ def test_correlacao_de_um_triangulo_so_e_respeitada_na_simulacao(onde):
 
 def test_correlacao_negativa_de_um_triangulo_so():
     at = _rodar_com_correlacao(-0.6, "superior")
-    desvio = num(metrica(at, "Desvio-padrao"))
+    desvio = num(metrica(at, "Desvio-padrão"))
     assert abs(desvio - np.sqrt(2 + 2 * (-0.6))) < 0.06
 
 

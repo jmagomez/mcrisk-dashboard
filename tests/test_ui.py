@@ -107,7 +107,7 @@ def test_fluxo_completo_produz_resultado_correto():
     """O numero que aparece na tela bate com a solucao fechada?"""
     at = rodar_soma_de_normais()
     assert abs(num(metrica(at, "Média")) - 15.0) < 0.05
-    assert abs(num(metrica(at, "Desvio-padrao")) - np.sqrt(5.0)) < 0.05
+    assert abs(num(metrica(at, "Desvio-padrão")) - np.sqrt(5.0)) < 0.05
 
 
 @pytest.mark.parametrize("p,rotulo", [(5, "P5"), (50, "Mediana (P50)"), (95, "P95")])
@@ -648,7 +648,7 @@ def test_estatisticas_menos_comuns_estao_disponiveis():
     at = rodar_soma_de_normais(iteracoes=20_000)
     rotulos = [m.label for m in at.metric]
     for esperado in ("Moda", "Desvio absoluto médio", "Amplitude",
-                     "Semi-desvio (abaixo da média)", "Semi-variancia"):
+                     "Semi-desvio (abaixo da média)", "Semi-variância"):
         assert esperado in rotulos, f"falta a metrica {esperado}"
     assert any("Pearson" in r for r in rotulos), (
         "as duas convencoes de curtose precisam aparecer nomeadas"
@@ -774,3 +774,28 @@ def test_media_de_modelos_esta_disponivel_e_usa_pesos_de_akaike():
                if hasattr(d.value, "columns") and "peso_akaike" in d.value.columns]
     assert tabelas, "a tabela de pesos de Akaike nao apareceu"
     assert abs(float(tabelas[-1]["peso_akaike"].sum()) - 1.0) < 1e-6
+
+
+# ---------------------------------------------------------------------------
+# Entrada em pt-BR (30/12/2026): a coluna colada do Excel virava o dobro de
+# valores, porque a virgula decimal era lida como separador.
+# ---------------------------------------------------------------------------
+
+
+def test_coluna_com_virgula_decimal_e_lida_inteira_e_avisada():
+    at = novo_app()
+    at.text_area(key="fit_txt").set_value("12,4\n15,1\n9,8\n11,0\n10,2").run()
+    assert not at.exception
+    assert num(metrica(at, "n")) == 5
+    assert any("vírgula como decimal" in c.value for c in at.caption)
+
+
+def test_csv_brasileiro_usa_a_coluna_de_valores():
+    at = novo_app()
+    next(r for r in at.radio if r.label == "Origem dos dados").set_value("Arquivo CSV").run()
+    texto = "data;preço\n05/01/2026;12,4\n06/01/2026;15,1\n07/01/2026;9,8\n08/01/2026;11\n09/01/2026;10,2\n"
+    at.get("file_uploader")[0].set_value(("br.csv", texto.encode("cp1252"), "text/csv")).run()
+    assert not at.exception, [str(e.value) for e in at.exception]
+    assert num(metrica(at, "n")) == 5
+    coluna = next(s for s in at.selectbox if s.label == "Coluna")
+    assert coluna.options == ["preço (5 valores)"]

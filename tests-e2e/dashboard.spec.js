@@ -434,3 +434,117 @@ test("exportar CSV e JSON produz arquivos com o conteudo esperado", async () => 
   expect(spec.formula).toBe("x * 2");
   expect(spec.variaveis).toHaveLength(1);
 });
+
+// ---------------------------------------------------------------------------
+// 12. Defeitos de 30/12/2026: entrada em pt-BR, correlacao e rotulos
+// ---------------------------------------------------------------------------
+
+const aba = (nome) => page.locator(`.abas button[data-aba="${nome}"]`).click();
+const lidos = () => page.evaluate(() => dadosAjuste);
+const csv = (nome, conteudo) => page.setInputFiles("#arqcsv", {
+  name: nome, mimeType: "text/csv", buffer: Buffer.from(conteudo),
+});
+
+test("coluna colada do Excel com virgula decimal nao vira o dobro de valores", async () => {
+  await aba("ajuste");
+  await page.locator("#fitdados").fill("12,4\n15,1\n9,8\n11,0\n10,2");
+  expect(await lidos()).toEqual([12.4, 15.1, 9.8, 11, 10.2]);
+  await expect(page.locator("#fitdesc")).toContainText("vírgula como decimal");
+  await expect(page.locator("#ajustar")).toBeEnabled();
+  // O que ja funcionava segue igual, e sem aviso.
+  await page.locator("#fitdados").fill("12.4, 15.1, 9.8, 11, 10.2");
+  expect(await lidos()).toEqual([12.4, 15.1, 9.8, 11, 10.2]);
+  await expect(page.locator("#fitdesc")).not.toContainText("Li a vírgula");
+});
+
+test("CSV com data usa a coluna de valores, nao o ano nem o dia", async () => {
+  await aba("ajuste");
+  const esperado = [12.4, 15.1, 9.8, 11, 10.2];
+  await csv("iso.csv", "data,preco\n2026-01-05,12.4\n2026-01-06,15.1\n" +
+    "2026-01-07,9.8\n2026-01-08,11\n2026-01-09,10.2\n");
+  await expect(page.locator("#fitarqmsg")).toContainText("iso.csv");
+  expect(await lidos()).toEqual(esperado);
+
+  await csv("br.csv", "data;preço\n05/01/2026;12,4\n06/01/2026;15,1\n" +
+    "07/01/2026;9,8\n08/01/2026;11,0\n09/01/2026;10,2\n");
+  await expect(page.locator("#fitarqmsg")).toContainText("br.csv");
+  expect(await lidos()).toEqual(esperado);
+  await expect(page.locator("#fitcolunas")).toBeHidden();
+
+  // Com mais de uma coluna numerica, quem escolhe e a pessoa.
+  await csv("duas.csv", "n,preco\n1,12.4\n2,15.1\n3,9.8\n4,11\n5,10.2\n");
+  await expect(page.locator("#fitcolunas")).toBeVisible();
+  await page.locator("#fitcoluna").selectOption({ index: 1 });
+  expect(await lidos()).toEqual(esperado);
+});
+
+test("remover uma variavel nao transfere a correlacao para outro par", async () => {
+  await definirVariavel(page, 0, "a", "normal", { mu: 10, sigma: 1 });
+  await definirVariavel(page, 1, "b", "normal", { mu: 10, sigma: 1 });
+  await definirVariavel(page, 2, "c", "normal", { mu: 10, sigma: 1 });
+  await definirCorrelacao(page, 0, 1, 0.9);
+  await definirCorrelacao(page, 1, 2, 0.3);
+  await aba("vars");
+  await cartao(page, 0).locator("button[data-remove]").click();
+  await aba("corr");
+  // Sobram b e c: o 0,9 era de (a, b) e sai junto com a; o 0,3 fica.
+  await expect(page.locator('input[data-corr="0_1"]')).toHaveValue("0.3");
+  expect(await page.evaluate(() => matrizCorr())).toEqual([[1, 0.3], [0, 1]]);
+});
+
+test("rotulos que viram o mesmo nome na formula sao barrados", async () => {
+  await definirVariavel(page, 0, "Preço", "normal", { mu: 10, sigma: 1 });
+  await definirVariavel(page, 1, "Preco", "normal", { mu: 10, sigma: 1 });
+  await expect(page.locator("#varmsg")).toContainText("Rótulos repetidos");
+  await definirFormula(page, "Preco");
+  await expect(page.locator("#rodar")).toBeDisabled();
+});
+
+test("nivel do VaR, limiar e milhoes aparecem corretos", async () => {
+  await page.locator("#iteracoes").fill("2000");
+  await definirVariavel(page, 0, "x", "normal", { mu: 20000000, sigma: 1000000 });
+  await definirFormula(page, "x");
+  await rodar(page);
+  expect(await page.locator("#metricas").innerText()).not.toMatch(/e\+/);
+  expect(await metrica(page, "Média")).toBeCloseTo(20000000, -5);
+
+  await page.locator("#alfa").fill("0.025");
+  await page.locator("#alfa").blur();
+  await expect(page.locator("#rotvar")).toHaveText("VaR 97,5%");
+
+  // O limiar que ninguem escolheu acompanha o modelo novo (P25 da saida).
+  await definirFormula(page, "x / 1000000");
+  await rodar(page);
+  expect(Number(await page.locator("#limiar").inputValue())).toBeCloseTo(19.33, 1);
+  await expect(page.locator("#valpb")).toHaveText(/^2[45],\d\d%$/);
+
+  // O que a pessoa escolheu fica.
+  await page.locator("#limiar").fill("20");
+  await page.locator("#limiar").blur();
+  await definirFormula(page, "x / 1000000 + 0");
+  await rodar(page);
+  await expect(page.locator("#limiar")).toHaveValue("20");
+});
+
+test("o JSON exportado volta inteiro: replicas, nome da saida, alfa e cauda", async () => {
+  await page.setInputFiles("#arqjson", {
+    name: "m.json", mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      iteracoes: 1000, metodo: "lhs", semente: 7, formula: "a", replicas: 4,
+      nome_saida: "VPL", alfa: 0.1, cauda_da_perda: "direita", limiar: 11,
+      variaveis: [{ rotulo: "a", distribuicao: "normal", parametros: { mu: 10, sigma: 2 } }],
+      correlacao: null,
+    })),
+  });
+  await expect(page.locator("#importmsg")).toContainText("Modelo carregado");
+  await expect(page.locator("#usarreplicas")).toBeChecked();
+  await expect(page.locator("#nreplicas")).toHaveValue("4");
+  await rodar(page);
+
+  const baixa = page.waitForEvent("download");
+  await page.locator("#baixarjson").click();
+  const spec = JSON.parse(require("fs").readFileSync(await (await baixa).path(), "utf8"));
+  expect(spec).toMatchObject({
+    replicas: 4, nome_saida: "VPL", alfa: 0.1, cauda_da_perda: "direita", limiar: 11,
+  });
+});

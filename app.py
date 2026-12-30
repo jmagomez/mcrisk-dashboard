@@ -23,7 +23,7 @@ from mcrisk import copula as copula_mod
 from mcrisk import correlation as corr_mod
 from mcrisk import scenarios as scen_mod
 from mcrisk import distributions as dists
-from mcrisk import fitting, sensitivity, summary
+from mcrisk import entrada, fitting, sensitivity, summary
 from mcrisk.engine import SimulationSpec, Variable, run, run_replicates, to_dataframe
 from mcrisk.formula import FUNC_HELP, sanitize_variable_name, validate_formula
 
@@ -109,20 +109,15 @@ def nome_estatistica(chave: str) -> str:
 
 
 def parse_lista(texto: str) -> list[float]:
-    """Converte texto livre (virgulas, espacos, quebras de linha) em floats."""
-    if not texto:
-        return []
-    bruto = str(texto).replace("\n", ",").replace(";", ",").replace("\t", ",")
-    out: list[float] = []
-    for pedaco in bruto.split(","):
-        p = pedaco.strip().replace(" ", "")
-        if not p:
-            continue
-        try:
-            out.append(float(p))
-        except ValueError:
-            continue
-    return out
+    """Numeros de um texto livre; a regra da virgula mora em `mcrisk.entrada`."""
+    return entrada.ler_numeros(texto).valores
+
+
+def mostrar_leitura(*textos: str) -> None:
+    """Diz na tela como um texto ambiguo foi lido (virgula decimal ou nao)."""
+    for texto in textos:
+        for aviso in entrada.ler_numeros(texto).avisos:
+            st.caption(f"ℹ️ {aviso}")
 
 
 def construir_variavel(v: dict) -> Variable:
@@ -402,7 +397,7 @@ with aba_vars:
             if v["dist"] == "discrete_custom":
                 cc1, cc2 = st.columns(2)
                 v["values"] = cc1.text_input(
-                    "Valores (separados por vírgula)",
+                    "Valores (separados por ; ou vírgula)",
                     value=v["values"],
                     key=f"val{v['id']}",
                     placeholder="ex.: 0, 1000, 5000",
@@ -413,6 +408,7 @@ with aba_vars:
                     key=f"prb{v['id']}",
                     placeholder="ex.: 0.7, 0.2, 0.1",
                 )
+                mostrar_leitura(v["values"], v["probs"])
                 ps = parse_lista(v["probs"])
                 if ps and abs(sum(ps) - 1.0) > 1e-9:
                     st.warning(
@@ -423,11 +419,12 @@ with aba_vars:
                     )
             elif v["dist"] == "empirical":
                 v["data"] = st.text_area(
-                    "Série histórica (vírgulas ou quebras de linha)",
+                    "Série histórica (um valor por linha, ou separados por ; ou vírgula)",
                     value=v["data"],
                     key=f"dat{v['id']}",
                     height=90,
                 )
+                mostrar_leitura(v["data"])
                 st.warning(
                     "A reamostragem empírica NUNCA gera valores fora do "
                     "mínimo/máximo observados. Se o risco relevante está na cauda, "
@@ -797,7 +794,7 @@ with aba_result:
         st.subheader("Estatísticas do resultado")
         c = st.columns(5)
         c[0].metric("Média", fmt(d["media"]))
-        c[1].metric("Desvio-padrao", fmt(d["desvio"]))
+        c[1].metric("Desvio-padrão", fmt(d["desvio"]))
         c[2].metric("P5", fmt(d["P5"]))
         c[3].metric("Mediana (P50)", fmt(d["P50"]))
         c[4].metric("P95", fmt(d["P95"]))
@@ -819,7 +816,7 @@ with aba_result:
             e3.caption("Cresce com o número de iterações; não use para comparar.")
             f1, f2, f3 = st.columns(3)
             f1.metric("Semi-desvio (abaixo da média)", fmt(summary.semi_std(y)))
-            f2.metric("Semi-variancia", fmt(summary.semi_variance(y)))
+            f2.metric("Semi-variância", fmt(summary.semi_variance(y)))
             f3.metric("Curtose (Pearson, normal = 3)", fmt(summary.kurtosis_pearson(y), 3))
             razao = (
                 d["desvio"] / summary.mean_absolute_deviation(y)
@@ -1587,22 +1584,31 @@ with aba_ajuste:
 
     if origem == "Colar valores":
         txt = st.text_area(
-            "Valores (vírgulas ou quebras de linha)", height=130, key="fit_txt"
+            "Valores (um por linha, ou separados por ; ou vírgula)", height=130, key="fit_txt"
         )
+        mostrar_leitura(txt)
         dados = parse_lista(txt)
     else:
         up = st.file_uploader("Arquivo CSV", type=["csv"])
         if up is not None:
+            bruto = up.getvalue()
             try:
-                dfu = pd.read_csv(up)
-                num = dfu.select_dtypes(include=[np.number])
-                if num.empty:
-                    st.error("Nenhuma coluna numérica encontrada no arquivo.")
-                else:
-                    col = st.selectbox("Coluna", list(num.columns))
-                    dados = num[col].dropna().tolist()
-            except Exception as e:
-                st.error(f"Não foi possível ler o arquivo: {e}")
+                texto_csv = bruto.decode("utf-8")
+            except UnicodeDecodeError:
+                # O Excel em portugues costuma gravar CSV em windows-1252.
+                texto_csv = bruto.decode("cp1252", errors="replace")
+            colunas = entrada.ler_csv(texto_csv)
+            if not colunas:
+                st.error("Nenhuma coluna numérica encontrada no arquivo.")
+            else:
+                col = st.selectbox(
+                    "Coluna",
+                    range(len(colunas)),
+                    format_func=lambda i: (
+                        f"{colunas[i].nome} ({len(colunas[i].valores)} valores)"
+                    ),
+                )
+                dados = colunas[col].valores
 
     if len(dados) < 5:
         st.info("São necessárias ao menos 5 observações numéricas.")
