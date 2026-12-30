@@ -24,6 +24,7 @@ from . import copula as copula_mod
 from . import correlation as corr_mod
 from . import distributions as dists
 from . import sampling
+from .formato import br
 from .formula import Formula
 
 
@@ -116,7 +117,7 @@ class SimulationSpec:
             not np.isfinite(self.copula_df) or self.copula_df < copula_mod.DF_MINIMO
         ):
             errs.append(
-                f"graus de liberdade da cópula t devem ser >= {copula_mod.DF_MINIMO:g}"
+                f"graus de liberdade da cópula t devem ser >= {br(copula_mod.DF_MINIMO, 'g')}"
             )
         if self.dependence != "iman_conover" and self.correlation is None:
             errs.append("cópula exige matriz de correlação")
@@ -179,7 +180,7 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
             )
         notes.append(
             f"Dependência por cópula {spec.dependence}"
-            + (f" com {spec.copula_df:g} graus de liberdade" if spec.dependence == "t" else "")
+            + (f" com {br(spec.copula_df, 'g')} graus de liberdade" if spec.dependence == "t" else "")
             + ". A amostragem estratificada (LHS) NÃO se aplica neste modo: o cubo "
             "unitário vem da cópula. O erro de simulação tende a ser maior que no "
             "modo Iman-Conover para o mesmo número de iterações."
@@ -198,18 +199,18 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
                 spec.dependence, theta
             )
             notes.append(
-                f"Cópula {spec.dependence} calibrada em theta = {theta:.4g} a "
-                f"partir do rho médio {rho_medio:.4f}. Dependência de cauda: "
-                f"inferior {lam_inf:.4f}, superior {lam_sup:.4f}."
+                f"Cópula {spec.dependence} calibrada em theta = {br(theta, '.4g')} a "
+                f"partir do rho médio {br(rho_medio, '.4f')}. Dependência de cauda: "
+                f"inferior {br(lam_inf, '.4f')}, superior {br(lam_sup, '.4f')}."
             )
             dispersao = copula_mod.dispersao_fora_da_diagonal(C_alvo)
             if dispersao > 1e-9:
                 notes.append(
                     f"ATENÇÃO: as cópulas arquimedianas são PERMUTÁVEIS -- um "
                     f"único parâmetro governa todos os pares. Sua matriz tem rho "
-                    f"variando em {dispersao:.3f} entre os pares, e essa "
+                    f"variando em {br(dispersao, '.3f')} entre os pares, e essa "
                     f"heterogeneidade foi DESCARTADA: todos os pares receberam o "
-                    f"rho médio {rho_medio:.4f}. Se a diferença entre os pares "
+                    f"rho médio {br(rho_medio, '.4f')}. Se a diferença entre os pares "
                     f"importa para o modelo, use gaussian ou t, que aceitam a "
                     f"matriz inteira."
                 )
@@ -251,7 +252,7 @@ def run(spec: SimulationSpec, strict: bool = True) -> SimulationResult:
     bad_y = int((~np.isfinite(y)).sum())
     if bad_y:
         notes.append(
-            f"{bad_y} de {n} iterações ({100*bad_y/n:.2f}%) produziram saída não "
+            f"{bad_y} de {n} iterações ({br(100*bad_y/n, '.2f')}%) produziram saída não "
             f"finita (divisão por zero, log de número não positivo, overflow). "
             f"Elas são excluídas das estatísticas, o que enviesa os resultados "
             f"se a fração não for desprezível."

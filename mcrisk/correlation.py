@@ -42,6 +42,8 @@ from typing import List, Tuple
 import numpy as np
 from scipy import stats
 
+from .formato import br
+
 
 # ---------------------------------------------------------------------------
 # Leitura de uma matriz preenchida pela metade
@@ -124,7 +126,7 @@ def check_correlation_matrix(C: np.ndarray) -> list[str]:
         if eig.min() < -1e-10:
             errs.append(
                 f"matriz não é positiva semidefinida (menor autovalor = "
-                f"{eig.min():.4g}); as correlações especificadas são mutuamente "
+                f"{br(eig.min(), '.4g')}); as correlações especificadas são mutuamente "
                 f"incompatíveis"
             )
     return errs
