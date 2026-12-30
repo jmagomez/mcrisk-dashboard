@@ -318,7 +318,7 @@ test("o ajuste elege a familia correta e recupera os parametros", async () => {
   const dados = normaisDeterministicas(300, 50, 8, 42);
   await page.locator('.abas button[data-aba="ajuste"]').click();
   await page.locator("#fitdados").fill(dados.map((v) => v.toFixed(4)).join(", "));
-  await expect(page.locator("#fitdesc")).toContainText("n");
+  await expect(page.locator("#fitdesc")).toContainText("observações");
   await page.locator("#fitboot").selectOption("100");
 
   await page.locator("#ajustar").click();
@@ -337,6 +337,10 @@ test("o ajuste elege a familia correta e recupera os parametros", async () => {
   const partes = texto.split("; ").map((s) => numero(s));
   expect(partes[0]).toBeCloseTo(50, 0);
   expect(partes[1]).toBeCloseTo(8, 0);
+
+  // Cabecalho por extenso, nao a chave do motor.
+  await expect(page.locator("#tabfit")).toContainText("peso de Akaike");
+  await expect(page.locator("#tabfit")).not.toContainText("peso_akaike");
 
   // AIC se le pela diferenca entre candidatas: duas casas, sem arredondar
   // para algarismos significativos.
