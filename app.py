@@ -25,6 +25,7 @@ from mcrisk import scenarios as scen_mod
 from mcrisk import distributions as dists
 from mcrisk import entrada, fitting, sensitivity, summary
 from mcrisk.engine import SimulationSpec, Variable, run, run_replicates, to_dataframe
+from mcrisk.formato import br, br_tabela
 from mcrisk.formula import FUNC_HELP, sanitize_variable_name, validate_formula
 
 st.set_page_config(
@@ -185,7 +186,7 @@ def previa_distribuicao(var: Variable, chave: str, altura: int = 200) -> None:
         bargap=0.02,
     )
     c1, c2 = st.columns([3, 2])
-    c1.plotly_chart(fig, width="stretch", key=f"previa_graf_{chave}")
+    c1.plotly_chart(figura_br(fig), width="stretch", key=f"previa_graf_{chave}")
     with c2:
         linhas = {
             "média": float(np.mean(x)),
@@ -195,7 +196,7 @@ def previa_distribuicao(var: Variable, chave: str, altura: int = 200) -> None:
             "P95": float(np.percentile(x, 95)),
         }
         st.dataframe(
-            pd.DataFrame({"estatistica": linhas.keys(), "valor": linhas.values()}),
+            tabela_br(pd.DataFrame({"estatistica": linhas.keys(), "valor": linhas.values()})),
             hide_index=True, column_config=COLUNAS,
             width="stretch",
             key=f"previa_tab_{chave}",
@@ -204,9 +205,20 @@ def previa_distribuicao(var: Variable, chave: str, altura: int = 200) -> None:
 
 
 def fmt(x: float, casas: int = 4) -> str:
-    if x is None or not np.isfinite(x):
-        return "—"
-    return f"{x:,.{casas}g}"
+    return br(x, f",.{casas}g")
+
+
+def tabela_br(df: pd.DataFrame):
+    """Mostra os numeros da tabela com virgula; ordenar usa o valor cheio."""
+    colunas = list(df.select_dtypes("float").columns)
+    if not colunas or not df.columns.is_unique or not df.index.is_unique:
+        return df
+    return df.style.format(br_tabela, subset=colunas)
+
+
+def figura_br(fig: go.Figure) -> go.Figure:
+    """Eixos e rotulos de passagem com virgula decimal."""
+    return fig.update_layout(separators=",.")
 
 
 # ===========================================================================
@@ -412,7 +424,7 @@ with aba_vars:
                 ps = parse_lista(v["probs"])
                 if ps and abs(sum(ps) - 1.0) > 1e-9:
                     st.warning(
-                        f"As probabilidades somam {sum(ps):.6g}, não 1. Elas serão "
+                        f"As probabilidades somam {br(sum(ps), '.6g')}, não 1. Elas serão "
                         f"normalizadas, o que altera os valores efetivos em "
                         f"relação ao que você digitou.",
                         icon="⚠️",
@@ -558,7 +570,7 @@ with aba_corr:
                 "Valores conflitantes nos dois triângulos (será usado o valor "
                 "acima da diagonal): "
                 + "; ".join(
-                    f"{nomes[i]} x {nomes[j]}: {a:.3f} acima, {b:.3f} abaixo"
+                    f"{nomes[i]} x {nomes[j]}: {br(a, '.3f')} acima, {br(b, '.3f')} abaixo"
                     for i, j, a, b in conflitos
                 ),
                 icon="⚠️",
@@ -569,7 +581,7 @@ with aba_corr:
             reparada = corr_mod.nearest_psd_correlation(C)
             st.markdown("**Matriz positiva semidefinida mais próxima (Higham, 2002):**")
             st.dataframe(
-                pd.DataFrame(np.round(reparada, 4), index=nomes, columns=nomes),
+                tabela_br(pd.DataFrame(np.round(reparada, 4), index=nomes, columns=nomes)),
                 width="stretch",
             )
             st.caption(
@@ -580,7 +592,7 @@ with aba_corr:
             st.success("Matriz válida e internamente consistente.", icon="✅")
             st.markdown("**Matriz efetivamente usada (após o espelhamento):**")
             st.dataframe(
-                pd.DataFrame(np.round(C, 4), index=nomes, columns=nomes),
+                tabela_br(pd.DataFrame(np.round(C, 4), index=nomes, columns=nomes)),
                 width="stretch",
             )
 
@@ -619,9 +631,9 @@ with aba_corr:
                 rho_max = float(np.max(np.abs(C - np.eye(len(nomes)))))
                 lam = copula_mod.tail_dependence_t(rho_max, gl)
                 st.info(
-                    f"Com o maior |rho| da sua matriz ({rho_max:.2f}) e {gl:g} graus "
+                    f"Com o maior |rho| da sua matriz ({br(rho_max, '.2f')}) e {br(gl, 'g')} graus "
                     f"de liberdade, o coeficiente de dependência de cauda é "
-                    f"**{lam:.3f}**: em cerca de {lam:.1%} das vezes em que uma "
+                    f"**{br(lam, '.3f')}**: em cerca de {br(lam, '.1%')} das vezes em que uma "
                     f"variável atinge um extremo, a outra também atinge. Sob cópula "
                     f"Gaussiana esse número é **zero** para qualquer correlação menor "
                     f"que 1 — e essa é a diferença entre as duas escolhas.",
@@ -641,7 +653,7 @@ with aba_corr:
                 st.error(
                     f"As cópulas arquimedianas deste app só representam "
                     f"dependência POSITIVA, e o rho médio da sua matriz é "
-                    f"{rho_medio:.3f}. Use Gaussiana ou t.",
+                    f"{br(rho_medio, '.3f')}. Use Gaussiana ou t.",
                     icon="\U0001F6AB",
                 )
             else:
@@ -655,12 +667,12 @@ with aba_corr:
                     )
                     tau = copula_mod.tau_from_theta(dep, theta)
                     m1, m2, m3 = st.columns(3)
-                    m1.metric("theta calibrado", f"{theta:.4g}")
-                    m2.metric("lambda inferior", f"{lam_inf:.4f}")
-                    m3.metric("lambda superior", f"{lam_sup:.4f}")
+                    m1.metric("theta calibrado", f"{br(theta, '.4g')}")
+                    m2.metric("lambda inferior", f"{br(lam_inf, '.4f')}")
+                    m3.metric("lambda superior", f"{br(lam_sup, '.4f')}")
                     st.caption(
-                        f"Calibrado a partir do rho médio {rho_medio:.4f} "
-                        f"(tau de Kendall = {tau:.4f}). Ao contrário da t, que "
+                        f"Calibrado a partir do rho médio {br(rho_medio, '.4f')} "
+                        f"(tau de Kendall = {br(tau, '.4f')}). Ao contrário da t, que "
                         f"é radialmente simétrica, estas famílias colocam a "
                         f"dependência em UM lado só — e o lado é a escolha "
                         f"que você está fazendo aqui."
@@ -669,9 +681,9 @@ with aba_corr:
                         st.warning(
                             f"Esta família é PERMUTÁVEL: um único parâmetro "
                             f"governa todos os pares. Seus rho variam em "
-                            f"{dispersao:.3f} entre os pares, e essa "
+                            f"{br(dispersao, '.3f')} entre os pares, e essa "
                             f"heterogeneidade será DESCARTADA — todos os pares "
-                            f"receberão {rho_medio:.4f}. Se a diferença entre os "
+                            f"receberão {br(rho_medio, '.4f')}. Se a diferença entre os "
                             f"pares importa, use Gaussiana ou t.",
                             icon="⚠️",
                         )
@@ -768,7 +780,7 @@ with aba_modelo:
                 st.session_state["resultado"] = res
                 st.session_state["nome_saida"] = nome_saida
                 st.success(
-                    f"Simulação concluída: {res.n:,} iterações. Veja a aba 4.",
+                    f"Simulação concluída: {br(res.n, ',')} iterações. Veja a aba 4.",
                     icon="✅",
                 )
             except Exception as e:
@@ -825,7 +837,7 @@ with aba_result:
             )
             st.caption(
                 f"**Razão desvio/DAM = {fmt(razao, 3)}.** Para a normal ela vale "
-                f"{np.sqrt(np.pi / 2):.4f}. Quanto mais acima disso, mais a "
+                f"{br(np.sqrt(np.pi / 2), '.4f')}. Quanto mais acima disso, mais a "
                 f"dispersão está concentrada em poucas observações extremas — o "
                 f"que é diagnóstico de cauda pesada, e um aviso de que a média "
                 f"e o desvio descrevem mal esta saída."
@@ -845,7 +857,7 @@ with aba_result:
 
         if abs(d["assimetria"]) > 0.5:
             st.warning(
-                f"A saída é assimétrica (assimetria = {d['assimetria']:.2f}). "
+                f"A saída é assimétrica (assimetria = {br(d['assimetria'], '.2f')}). "
                 f"A média ({fmt(d['media'])}) não representa bem o caso típico; "
                 f"a mediana ({fmt(d['P50'])}) é mais informativa, e as decisões "
                 f"deveriam olhar os percentis, não o valor esperado.",
@@ -869,7 +881,7 @@ with aba_result:
                             }
                         )
                 st.dataframe(
-                    pd.DataFrame(linhas), hide_index=True, column_config=COLUNAS, width="stretch"
+                    tabela_br(pd.DataFrame(linhas)), hide_index=True, column_config=COLUNAS, width="stretch"
                 )
                 st.caption(
                     "Iman-Conover atinge a correlação alvo de forma aproximada. "
@@ -889,7 +901,7 @@ with aba_result:
             cc[1].metric("Média das réplicas", fmt(rs["media"]))
             cc[2].metric("Erro padrão (válido)", fmt(rs["erro_padrao"]))
             cc[3].metric(
-                "IC 95% da média", f"[{fmt(rs['ic_inf'])}, {fmt(rs['ic_sup'])}]"
+                "IC 95% da média", f"{fmt(rs['ic_inf'])} a {fmt(rs['ic_sup'])}"
             )
             st.caption(
                 "Erro estimado a partir de replicações independentes — válido "
@@ -900,10 +912,10 @@ with aba_result:
             lo, hi = summary.mean_ci(y)
             cc = st.columns(3)
             cc[0].metric("Erro padrão s/√n", fmt(se))
-            cc[1].metric("IC 95% da média", f"[{fmt(lo)}, {fmt(hi)}]")
+            cc[1].metric("IC 95% da média", f"{fmt(lo)} a {fmt(hi)}")
             cc[2].metric(
                 "n para ±1% da média",
-                f"{summary.iterations_for_precision(y, abs(d['media']) * 0.01):,.0f}"
+                f"{br(summary.iterations_for_precision(y, abs(d['media']) * 0.01), ',.0f')}"
                 if d["media"] != 0
                 else "—",
             )
@@ -938,7 +950,7 @@ with aba_result:
             bargap=0.02,
             showlegend=False,
         )
-        g1.plotly_chart(fig, width="stretch")
+        g1.plotly_chart(figura_br(fig), width="stretch")
 
         xs = np.sort(yf)
         fig2 = go.Figure(
@@ -956,7 +968,7 @@ with aba_result:
             yaxis_title="P(X ≤ x)",
             showlegend=False,
         )
-        g2.plotly_chart(fig2, width="stretch")
+        g2.plotly_chart(figura_br(fig2), width="stretch")
 
         # ---------------- percentis e probabilidades ----------------
         p1, p2 = st.columns([3, 2])
@@ -986,7 +998,7 @@ with aba_result:
                     }
                 )
             st.dataframe(
-                pd.DataFrame(linhas), hide_index=True, column_config=COLUNAS, width="stretch"
+                tabela_br(pd.DataFrame(linhas)), hide_index=True, column_config=COLUNAS, width="stretch"
             )
             st.caption(
                 "IC não paramétrico via estatísticas de ordem (método binomial). "
@@ -1005,8 +1017,8 @@ with aba_result:
                 "Limiar", value=float(np.percentile(yf, 25)), format="%.6g"
             )
             pb = summary.prob_below(yf, limiar)
-            st.metric(f"P(X ≤ {fmt(limiar)})", f"{pb * 100:.2f}%")
-            st.metric(f"P(X > {fmt(limiar)})", f"{(1 - pb) * 100:.2f}%")
+            st.metric(f"P(X ≤ {fmt(limiar)})", f"{br(pb * 100, '.2f')}%")
+            st.metric(f"P(X > {fmt(limiar)})", f"{br((1 - pb) * 100, '.2f')}%")
 
             st.markdown("**Medidas de cauda**")
             alfa = st.slider("Nível alfa", 0.01, 0.25, 0.05, 0.01)
@@ -1044,7 +1056,7 @@ with aba_result:
                 xaxis_title="iterações",
                 yaxis_title="média acumulada",
             )
-            st.plotly_chart(figc, width="stretch")
+            st.plotly_chart(figura_br(figc), width="stretch")
             st.caption(
                 "Estabilização visual é condição necessária, não suficiente: uma "
                 "curva plana não garante que a cauda foi bem amostrada. Sob LHS a "
@@ -1081,11 +1093,11 @@ with aba_result:
             vals = (sres.srrc if criterio == "srrc" else sres.spearman)[ordem]
             labs = [sres.names[i] for i in ordem]
             st.plotly_chart(
-                charts.tornado(vals, labs, "Gráfico tornado", criterio.upper()),
+                figura_br(charts.tornado(vals, labs, "Gráfico tornado", criterio.upper())),
                 width="stretch",
             )
             st.dataframe(
-                pd.DataFrame(sres.as_records()).iloc[ordem],
+                tabela_br(pd.DataFrame(sres.as_records()).iloc[ordem]),
                 hide_index=True, column_config=COLUNAS,
                 width="stretch",
             )
@@ -1116,23 +1128,23 @@ with aba_result:
                     st.warning(w, icon="⚠️")
                 oc = cond.ordem()
                 st.plotly_chart(
-                    charts.tornado(
+                    figura_br(charts.tornado(
                         cond.swing[oc], [cond.names[i] for i in oc],
                         f"Amplitude por faixa da entrada — {nome_estatistica(stat_cond)} da saída",
                         f"swing ({nome_estatistica(stat_cond)})",
-                    ),
+                    )),
                     width="stretch",
                 )
                 st.plotly_chart(
-                    charts.spider(
+                    figura_br(charts.spider(
                         cond.centros[oc], cond.valores[oc],
                         [cond.names[i] for i in oc], cond.base,
                         nome_estatistica(stat_cond),
-                    ),
+                    )),
                     width="stretch",
                 )
                 st.dataframe(
-                    pd.DataFrame(cond.as_records()).iloc[oc],
+                    tabela_br(pd.DataFrame(cond.as_records()).iloc[oc]),
                     hide_index=True, column_config=COLUNAS, width="stretch",
                 )
                 st.info(
@@ -1160,20 +1172,20 @@ with aba_result:
                     st.warning(w, icon="⚠️")
                 ov = list(np.argsort(-cv.fracao))
                 st.plotly_chart(
-                    charts.tornado(
+                    figura_br(charts.tornado(
                         cv.fracao[ov] * 100.0, [cv.names[i] for i in ov],
                         "Contribuição para a variância da saída",
                         "% da variância",
-                    ),
+                    )),
                     width="stretch",
                 )
                 st.dataframe(
-                    pd.DataFrame(cv.as_records()).iloc[ov],
+                    tabela_br(pd.DataFrame(cv.as_records()).iloc[ov]),
                     hide_index=True, column_config=COLUNAS, width="stretch",
                 )
                 v1, v2 = st.columns(2)
-                v1.metric("Variância explicada", f"{cv.r2_total:.1%}")
-                v2.metric("Não explicada", f"{cv.nao_explicada:.1%}")
+                v1.metric("Variância explicada", f"{br(cv.r2_total, '.1%')}")
+                v2.metric("Não explicada", f"{br(cv.nao_explicada, '.1%')}")
                 st.caption(
                     "As frações somam a variância EXPLICADA, não 100%. A parte "
                     "não explicada é o que escapa de uma regressão linear "
@@ -1202,7 +1214,7 @@ with aba_result:
                 xaxis_title=escolha,
                 yaxis_title=nome_saida,
             )
-            st.plotly_chart(figs, width="stretch")
+            st.plotly_chart(figura_br(figs), width="stretch")
             st.caption(
                 "Inspecione a forma: se a nuvem não for monótona, os índices do "
                 "tornado são pouco confiáveis para esta variável."
@@ -1218,14 +1230,14 @@ with aba_result:
             cA, cB = st.columns(2)
             with cA:
                 st.markdown("**Pedida (Spearman)**")
-                st.dataframe(pd.DataFrame(np.round(pedida, 3), index=res.labels,
-                                          columns=res.labels), width="stretch")
+                st.dataframe(tabela_br(pd.DataFrame(np.round(pedida, 3), index=res.labels,
+                                          columns=res.labels)), width="stretch")
             with cB:
                 st.markdown("**Obtida na amostra**")
-                st.dataframe(pd.DataFrame(np.round(obtida, 3), index=res.labels,
-                                          columns=res.labels), width="stretch")
+                st.dataframe(tabela_br(pd.DataFrame(np.round(obtida, 3), index=res.labels,
+                                          columns=res.labels)), width="stretch")
             (st.success if emax < 0.05 else st.warning)(
-                f"Maior desvio entre pedida e obtida: **{emax:.4f}** (médio {emed:.4f}).",
+                f"Maior desvio entre pedida e obtida: **{br(emax, '.4f')}** (médio {br(emed, '.4f')}).",
                 icon="✅" if emax < 0.05 else "⚠️")
             st.caption(
                 "As mensagens do motor mandam conferir esta tabela quando a matriz "
@@ -1261,17 +1273,17 @@ with aba_result:
                 res,
                 (lambda v: v[var_c] > corte) if op == "maior que"
                 else (lambda v: v[var_c] < corte),
-                f"{var_c} {op} {corte:.4g}",
+                f"{var_c} {op} {br(corte, '.4g')}",
             )
             for _a in cen.avisos:
                 st.warning(_a, icon="⚠️")
             if cen.n:
-                st.caption(f"{cen.n:,} de {res.n:,} iterações ({cen.fracao:.2%})")
+                st.caption(f"{br(cen.n, ',')} de {br(res.n, ',')} iterações ({br(cen.fracao, '.2%')})")
                 _geral = dict(summary.describe(res.output))
                 _linhas = [{"metrica": nome_estatistica(k), "no cenário": cen.resumo[k],
                             "no modelo inteiro": _geral.get(k, float("nan"))}
                            for k in ("media", "p05", "p50", "p95") if k in cen.resumo]
-                st.dataframe(pd.DataFrame(_linhas), width="stretch", hide_index=True, column_config=COLUNAS)
+                st.dataframe(tabela_br(pd.DataFrame(_linhas)), width="stretch", hide_index=True, column_config=COLUNAS)
 
         with _tb:
             var_e = st.selectbox("Variável a estressar", res.names,
@@ -1303,7 +1315,7 @@ with aba_result:
                                     "delta": _sr.delta[k], "delta %": _sr.delta_pct[k]}
                                    for k in ("media", "p05", "p50", "p95", "var_95", "cvar_95")
                                    if k in _sr.delta]
-                        st.dataframe(pd.DataFrame(_linhas), width="stretch", hide_index=True, column_config=COLUNAS)
+                        st.dataframe(tabela_br(pd.DataFrame(_linhas)), width="stretch", hide_index=True, column_config=COLUNAS)
 
         with _tc:
             st.caption(
@@ -1334,27 +1346,27 @@ with aba_result:
                     st.warning(a_, icon="⚠️")
                 if sig.n:
                     st.caption(
-                        f"{sig.n:,} de {res.n:,} iterações atingiram o cenário "
-                        f"({sig.fracao:.2%})."
+                        f"{br(sig.n, ',')} de {br(res.n, ',')} iterações atingiram o cenário "
+                        f"({br(sig.fracao, '.2%')})."
                     )
                     osig = sig.ordem()
                     st.plotly_chart(
-                        charts.tornado(
+                        figura_br(charts.tornado(
                             sig.significancia[osig],
                             [sig.labels[i] for i in osig],
                             "Significância para o cenário",
                             "desvios-padrão de deslocamento da mediana",
                             limiar=sig.limiar,
-                        ),
+                        )),
                         width="stretch",
                     )
                     st.dataframe(
-                        pd.DataFrame(sig.as_records()).iloc[osig],
+                        tabela_br(pd.DataFrame(sig.as_records()).iloc[osig]),
                         hide_index=True, column_config=COLUNAS, width="stretch",
                     )
                     st.caption(
                         f"As barras cinzas ficam abaixo do limiar de "
-                        f"{sig.limiar:g} e são consideradas insignificantes. O "
+                        f"{br(sig.limiar, 'g')} e são consideradas insignificantes. O "
                         f"limiar é CONVENÇÃO, não teste de hipótese: não há "
                         f"p-valor associado e ele não se ajusta ao tamanho do "
                         f"recorte. Com poucas iterações no cenário, ruído sozinho "
@@ -1396,16 +1408,16 @@ with aba_result:
                 for a_ in rel.avisos:
                     st.warning(a_, icon="⚠️")
                 st.dataframe(
-                    pd.DataFrame(rel.as_records()).replace(
+                    tabela_br(pd.DataFrame(rel.as_records()).replace(
                         {"estatistica": ESTATISTICAS}
-                    ), hide_index=True, column_config=COLUNAS,
+                    )), hide_index=True, column_config=COLUNAS,
                     width="stretch",
                 )
                 if rel.tudo_convergiu:
                     st.success(
                         f"Todas as estatísticas monitoradas convergiram; a mais "
-                        f"lenta levou {rel.iteracoes_necessarias:,} iterações de "
-                        f"{rel.n_total:,}.",
+                        f"lenta levou {br(rel.iteracoes_necessarias, ',')} iterações de "
+                        f"{br(rel.n_total, ',')}.",
                         icon="✅",
                     )
                 else:
@@ -1416,7 +1428,7 @@ with aba_result:
                         "Nem tudo convergiu na tolerância pedida."
                         + (
                             f" Projeção para a MÉDIA (só para ela): cerca de "
-                            f"{proj:,.0f} iterações."
+                            f"{br(proj, ',.0f')} iterações."
                             if np.isfinite(proj) else ""
                         ),
                         icon="⚠️",
@@ -1426,11 +1438,11 @@ with aba_result:
                 )
                 tr = rel.trilha[escolhida]
                 st.plotly_chart(
-                    charts.convergencia(
+                    figura_br(charts.convergencia(
                         [e.n for e in tr], [e.valor for e in tr],
                         [e.meia_largura for e in tr], float(tol),
                         rel.convergiu_em[escolhida], escolhida,
-                    ),
+                    )),
                     width="stretch",
                 )
                 st.caption(
@@ -1482,7 +1494,7 @@ with aba_result:
             except ValueError as exc:
                 st.info(str(exc))
             else:
-                st.plotly_chart(fig_cmp, width="stretch")
+                st.plotly_chart(figura_br(fig_cmp), width="stretch")
                 if tipo == "densidade":
                     st.caption(
                         "As bordas dos intervalos são calculadas sobre a UNIÃO "
@@ -1527,7 +1539,7 @@ with aba_result:
         )
         if len(df) > 100_000:
             st.caption(
-                f"O Excel traz as primeiras 100.000 de {len(df):,} iterações. "
+                f"O Excel traz as primeiras 100.000 de {br(len(df), ',')} iterações. "
                 f"O CSV traz todas."
             )
 
@@ -1681,7 +1693,7 @@ with aba_ajuste:
                 pesos = fitting.akaike_weights(resultados)
                 tab = pd.DataFrame([r.as_record() for r in resultados])
                 tab.insert(1, "peso_akaike", pesos)
-                st.dataframe(tab, hide_index=True, column_config=COLUNAS, width="stretch")
+                st.dataframe(tabela_br(tab), hide_index=True, column_config=COLUNAS, width="stretch")
 
                 st.info(
                     "**Como ler esta tabela.** AIC/BIC apenas ORDENAM as "
@@ -1697,7 +1709,7 @@ with aba_ajuste:
                 melhor = resultados[0]
                 if pesos[0] < 0.6 and len(resultados) > 1:
                     st.warning(
-                        f"O peso de Akaike da primeira colocada é {pesos[0]:.2f}: "
+                        f"O peso de Akaike da primeira colocada é {br(pesos[0], '.2f')}: "
                         f"os dados não distinguem claramente entre as candidatas. "
                         f"Escolher apenas a vencedora subestima a incerteza de "
                         f"modelo. Considere rodar a simulação com mais de uma "
@@ -1707,7 +1719,7 @@ with aba_ajuste:
                 if melhor.ks_pvalue_bootstrap is not None and melhor.ks_pvalue_bootstrap < 0.05:
                     st.error(
                         f"Mesmo a distribuição melhor colocada é rejeitada pelo "
-                        f"teste K-S (p = {melhor.ks_pvalue_bootstrap:.3f}). Nenhuma "
+                        f"teste K-S (p = {br(melhor.ks_pvalue_bootstrap, '.3f')}). Nenhuma "
                         f"candidata descreve bem estes dados — usar qualquer uma "
                         f"delas na simulação propaga um erro de especificação.",
                         icon="\U0001F6AB",
@@ -1748,7 +1760,7 @@ with aba_ajuste:
                 figd.update_layout(
                     height=360, margin=dict(l=0, r=0, t=30, b=0), title="Densidade"
                 )
-                gg1.plotly_chart(figd, width="stretch", key="ajuste_densidade")
+                gg1.plotly_chart(figura_br(figd), width="stretch", key="ajuste_densidade")
 
                 teo, amo = fitting.qq_points(x, r)
                 lim = [min(teo.min(), amo.min()), max(teo.max(), amo.max())]
@@ -1778,7 +1790,7 @@ with aba_ajuste:
                     xaxis_title="quantis teóricos",
                     yaxis_title="quantis amostrais",
                 )
-                gg2.plotly_chart(figq, width="stretch", key="ajuste_qq")
+                gg2.plotly_chart(figura_br(figq), width="stretch", key="ajuste_qq")
                 st.caption(
                     "No Q-Q plot, olhe especialmente as PONTAS. Desvios no centro "
                     "quase não afetam a decisão; desvios na cauda mudam "
@@ -1787,7 +1799,7 @@ with aba_ajuste:
 
                 st.markdown(
                     f"**Parâmetros ajustados ({r.name}):** "
-                    f"`{', '.join(f'{p:.6g}' for p in r.params)}` — na "
+                    f"`{'; '.join(br(p, '.6g') for p in r.params)}` — na "
                     f"parametrização loc/scale do `scipy.stats`. Confira a "
                     f"correspondência antes de transcrever para a aba 1."
                 )
@@ -1834,7 +1846,7 @@ with aba_ajuste:
                         for _a in _inc.avisos:
                             st.warning(_a, icon="⚠️")
                         st.dataframe(
-                            pd.DataFrame(_inc.as_records()), hide_index=True, column_config=COLUNAS,
+                            tabela_br(pd.DataFrame(_inc.as_records())), hide_index=True, column_config=COLUNAS,
                             width="stretch",
                         )
                         _rng = np.random.default_rng(seed)
@@ -1846,12 +1858,12 @@ with aba_ajuste:
                             _inc, _n_cmp, np.random.default_rng(seed + 1)
                         )
                         st.plotly_chart(
-                            charts.overlay(
+                            figura_br(charts.overlay(
                                 [_pontual, _preditiva],
                                 ["parâmetros pontuais", "com incerteza de parâmetro"],
                                 cumulativa=True,
                                 titulo="O efeito na cauda",
-                            ),
+                            )),
                             width="stretch",
                         )
                         _lin = []
@@ -1859,14 +1871,14 @@ with aba_ajuste:
                             _a1 = float(np.percentile(_pontual, _q))
                             _a2 = float(np.percentile(_preditiva, _q))
                             _lin.append({
-                                "percentil": f"P{_q:g}",
+                                "percentil": f"P{br(_q, 'g')}",
                                 "pontual": _a1,
                                 "com incerteza": _a2,
                                 "diferença %": (
                                     (_a2 - _a1) / abs(_a1) * 100.0 if _a1 else float("nan")
                                 ),
                             })
-                        st.dataframe(pd.DataFrame(_lin), hide_index=True, column_config=COLUNAS,
+                        st.dataframe(tabela_br(pd.DataFrame(_lin)), hide_index=True, column_config=COLUNAS,
                                      width="stretch")
                         st.caption(
                             "O efeito cresce com a raridade do percentil e "
@@ -1906,7 +1918,7 @@ with aba_ajuste:
                             for _a in _ma.avisos:
                                 st.info(_a, icon="ℹ️")
                             st.dataframe(
-                                pd.DataFrame(_ma.as_records()), hide_index=True, column_config=COLUNAS,
+                                tabela_br(pd.DataFrame(_ma.as_records())), hide_index=True, column_config=COLUNAS,
                                 width="stretch",
                             )
                         if _ma_ok and st.session_state.get("ver_media_modelos"):
@@ -1919,12 +1931,12 @@ with aba_ajuste:
                                 _ma, _n_cmp, np.random.default_rng(seed + 2)
                             )
                             st.plotly_chart(
-                                charts.overlay(
+                                figura_br(charts.overlay(
                                     [_so_vencedora, _mistura],
                                     ["só a vencedora", "média de modelos"],
                                     cumulativa=True,
                                     titulo="O efeito na cauda",
-                                ),
+                                )),
                                 width="stretch",
                             )
                             _lin = []
@@ -1932,7 +1944,7 @@ with aba_ajuste:
                                 _a1 = float(np.percentile(_so_vencedora, _q))
                                 _a2 = float(np.percentile(_mistura, _q))
                                 _lin.append({
-                                    "percentil": f"P{_q:g}",
+                                    "percentil": f"P{br(_q, 'g')}",
                                     "só a vencedora": _a1,
                                     "média de modelos": _a2,
                                     "diferença %": (
@@ -1940,7 +1952,7 @@ with aba_ajuste:
                                         if _a1 else float("nan")
                                     ),
                                 })
-                            st.dataframe(pd.DataFrame(_lin), hide_index=True, column_config=COLUNAS,
+                            st.dataframe(tabela_br(pd.DataFrame(_lin)), hide_index=True, column_config=COLUNAS,
                                          width="stretch")
                             st.caption(
                                 "A mistura sorteia a FAMÍLIA a cada iteração, "
