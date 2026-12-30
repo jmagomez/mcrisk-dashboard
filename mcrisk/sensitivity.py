@@ -41,6 +41,8 @@ from typing import Dict, List
 import numpy as np
 from scipy import stats
 
+from .formato import br
+
 
 @dataclass
 class SensitivityResult:
@@ -155,7 +157,7 @@ def analyze(
             if max_vif > 10.0:
                 warnings.append(
                     f"Entradas fortemente correlacionadas entre si (VIF máximo = "
-                    f"{max_vif:.1f}, acima do limiar usual de 10). Os SRRC ficam "
+                    f"{br(max_vif, '.1f')}, acima do limiar usual de 10). Os SRRC ficam "
                     f"instáveis e a atribuição de importância entre variáveis "
                     f"correlacionadas é ambígua por construção: prefira ler a "
                     f"coluna de Spearman e tratar o grupo correlacionado em bloco."
@@ -168,8 +170,8 @@ def analyze(
 
     if np.isfinite(rank_r2) and rank_r2 < r2_warn:
         warnings.append(
-            f"R^2 da regressão de postos = {rank_r2:.3f}. Como é menor que "
-            f"{r2_warn:.2f}, uma parte relevante do comportamento do modelo NÃO "
+            f"R^2 da regressão de postos = {br(rank_r2, '.3f')}. Como é menor que "
+            f"{br(r2_warn, '.2f')}, uma parte relevante do comportamento do modelo NÃO "
             f"é monotona/linear nos postos. O gráfico tornado abaixo pode "
             f"ordenar mal as variáveis: considere índices de Sobol."
         )
@@ -492,7 +494,7 @@ def contribution_to_variance(
         rmax = float(np.abs(R[fora]).max())
         if rmax > corr_warn:
             warnings.append(
-                f"Correlação máxima entre entradas = {rmax:.2f}. Com entradas "
+                f"Correlação máxima entre entradas = {br(rmax, '.2f')}. Com entradas "
                 f"correlacionadas a divisão do crédito entre elas é ambígua por "
                 f"construção: a soma de quadrados é SEQUENCIAL, então quem entra "
                 f"antes fica com a parte compartilhada. Leia as contribuições "
@@ -524,9 +526,9 @@ def contribution_to_variance(
     r2_total = float(np.clip(r2_ant, 0.0, 1.0))
     if r2_total < 0.5:
         warnings.append(
-            f"R^2 total = {r2_total:.3f}: mais da metade da variância da saída "
+            f"R^2 total = {br(r2_total, '.3f')}: mais da metade da variância da saída "
             f"NÃO é explicada por nenhuma combinação linear das entradas. As "
-            f"frações abaixo somam só {r2_total:.1%} e não devem ser lidas como "
+            f"frações abaixo somam só {br(r2_total, '.1%')} e não devem ser lidas como "
             f"se cobrissem o modelo inteiro."
         )
     return ContribuicaoVariancia(

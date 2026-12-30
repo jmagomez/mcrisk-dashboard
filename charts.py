@@ -18,6 +18,8 @@ from typing import Sequence
 import numpy as np
 import plotly.graph_objects as go
 
+from mcrisk.formato import br
+
 COR = {
     "principal": "#2563eb",
     "alerta": "#dc2626",
@@ -182,7 +184,7 @@ def summary_trend(
                 fill="toself",
                 fillcolor=f"rgba(37, 99, 235, {alpha:.2f})",
                 line=dict(color="rgba(0,0,0,0)"),
-                name=f"P{lo:g}-P{hi:g}",
+                name=f"P{br(lo, 'g')}-P{br(hi, 'g')}",
                 hoverinfo="skip",
             )
         )
@@ -345,7 +347,7 @@ def convergencia(
             x=float(convergiu_em),
             line_dash="dot",
             line_color=COR["alerta"],
-            annotation_text=f"convergiu em {convergiu_em:,}",
+            annotation_text=f"convergiu em {br(convergiu_em, ',')}",
         )
     fig.update_layout(xaxis_title="iterações", yaxis_title=nome)
     return _base(fig, f"Convergência: {nome}", 360)

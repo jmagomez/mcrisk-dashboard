@@ -59,7 +59,7 @@ def metrica(at, rotulo):
 
 
 def num(txt):
-    return float(txt.replace(",", ""))
+    return float(txt.replace(".", "").replace(",", "."))
 
 
 # ===========================================================================

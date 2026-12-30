@@ -50,6 +50,7 @@ import numpy as np
 from scipy import stats
 
 from .correlation import nearest_psd_correlation, spearman_to_pearson_normal
+from .formato import br
 
 VALID_COPULAS = ("gaussian", "t")
 
@@ -106,7 +107,7 @@ def t_copula_u(
     """
     if not np.isfinite(df) or df < DF_MINIMO:
         raise ValueError(
-            f"graus de liberdade da cópula t devem ser >= {DF_MINIMO:g}; recebido {df!r}"
+            f"graus de liberdade da cópula t devem ser >= {br(DF_MINIMO, 'g')}; recebido {df!r}"
         )
     P = np.atleast_2d(np.asarray(P, dtype=float))
     k = P.shape[0]
@@ -251,7 +252,7 @@ def _valida_theta(kind: str, theta: float) -> float:
         raise ValueError(f"theta não finito para {kind}: {theta!r}")
     if theta < lo or theta > hi:
         raise ValueError(
-            f"theta = {theta:g} fora da faixa suportada para {kind}: [{lo:g}, {hi:g}]"
+            f"theta = {br(theta, 'g')} fora da faixa suportada para {kind}: [{br(lo, 'g')}, {br(hi, 'g')}]"
         )
     return theta
 
@@ -344,7 +345,7 @@ def theta_from_tau(kind: str, tau: float) -> float:
         if kind in ("clayton", "gumbel"):
             raise ValueError(
                 f"a cópula {kind} só representa dependência POSITIVA; tau = "
-                f"{tau:g} não é atingível. Use frank para dependência negativa, "
+                f"{br(tau, 'g')} não é atingível. Use frank para dependência negativa, "
                 f"ou gaussian/t para uma matriz com sinais mistos."
             )
         raise ValueError(
@@ -361,16 +362,16 @@ def theta_from_tau(kind: str, tau: float) -> float:
         tau_lo, tau_hi = tau_from_theta("frank", lo), tau_from_theta("frank", hi)
         if not tau_lo <= tau <= tau_hi:
             raise ValueError(
-                f"tau = {tau:g} fora do alcance da frank nesta faixa de theta "
-                f"[{tau_lo:.4f}, {tau_hi:.4f}]"
+                f"tau = {br(tau, 'g')} fora do alcance da frank nesta faixa de theta "
+                f"[{br(tau_lo, '.4f')}, {br(tau_hi, '.4f')}]"
             )
         theta = float(
             optimize.brentq(lambda t: tau_from_theta("frank", t) - tau, lo, hi)
         )
     if theta > hi:
         raise ValueError(
-            f"tau = {tau:g} exigiria theta = {theta:g}, acima do limite de "
-            f"{hi:g} para {kind}. Dependência tão forte não é distinguível de "
+            f"tau = {br(tau, 'g')} exigiria theta = {br(theta, 'g')}, acima do limite de "
+            f"{br(hi, 'g')} para {kind}. Dependência tão forte não é distinguível de "
             f"comonotonia com precisão de float64."
         )
     return float(max(lo, min(hi, theta)))
@@ -530,7 +531,7 @@ def fit_copula(
         lo, hi = LIMITES_THETA[fam]
         if tau_amostral <= 0 and fam in ("clayton", "gumbel"):
             avisos_gerais.append(
-                f"tau amostral = {tau_amostral:.3f} (não positivo): {fam} só "
+                f"tau amostral = {br(tau_amostral, '.3f')} (não positivo): {fam} só "
                 f"representa dependência positiva e foi descartada."
             )
             continue
@@ -554,7 +555,7 @@ def fit_copula(
     if not out:
         raise ValueError(
             "nenhuma família arquimediana pode ser ajustada a estes dados "
-            f"(tau amostral = {tau_amostral:.3f})"
+            f"(tau amostral = {br(tau_amostral, '.3f')})"
         )
     out.sort(key=lambda r: r.aic)
     return out
@@ -624,15 +625,15 @@ def theta_from_spearman(kind: str, rho_s: float) -> float:
         if rho_s <= 0.0:
             raise ValueError(
                 f"as cópulas arquimedianas deste módulo só representam "
-                f"dependência POSITIVA; rho = {rho_s:g} não é atingível. Use "
+                f"dependência POSITIVA; rho = {br(rho_s, 'g')} não é atingível. Use "
                 f"gaussian ou t para correlação negativa ou de sinais mistos."
             )
         return float(thetas[0])
     if rho_s >= rhos[-1]:
         raise ValueError(
-            f"rho = {rho_s:g} exige dependência acima do que a família {kind} "
-            f"alcança com theta <= {LIMITES_THETA[kind][1]:g} "
-            f"(máximo medido: {rhos[-1]:.4f})"
+            f"rho = {br(rho_s, 'g')} exige dependência acima do que a família {kind} "
+            f"alcança com theta <= {br(LIMITES_THETA[kind][1], 'g')} "
+            f"(máximo medido: {br(rhos[-1], '.4f')})"
         )
     return float(np.interp(rho_s, rhos, thetas))
 

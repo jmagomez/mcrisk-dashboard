@@ -34,6 +34,7 @@ from typing import Any, Callable, Dict, List
 import numpy as np
 
 from .engine import SimulationResult, SimulationSpec, Variable, run
+from .formato import br
 from .summary import conditional_value_at_risk, describe, value_at_risk
 
 # Abaixo disso a estatistica condicional e ruido: 30 pontos nao estimam um P95.
@@ -78,7 +79,7 @@ def conditional(
         return CenarioCondicional(nome, 0, 0.0, {}, avisos)
     if n < MIN_ITERACOES_CONDICIONAL:
         avisos.append(
-            f"Apenas {n} iterações no cenário ({frac:.3%} da amostra). Percentis e "
+            f"Apenas {n} iterações no cenário ({br(frac, '.3%')} da amostra). Percentis e "
             f"CVaR calculados sobre tão poucos pontos tem erro grande; trate-os como "
             f"indicação de ordem de grandeza."
         )
@@ -314,10 +315,10 @@ def scenario_significance(
         corte = float(np.percentile(y_ok, percentil))
         if cauda == "superior":
             mascara = y_ok > corte
-            nome = f"{nome}: saída acima do P{percentil:g}"
+            nome = f"{nome}: saída acima do P{br(percentil, 'g')}"
         elif cauda == "inferior":
             mascara = y_ok < corte
-            nome = f"{nome}: saída abaixo do P{percentil:g}"
+            nome = f"{nome}: saída abaixo do P{br(percentil, 'g')}"
         else:
             raise ValueError("cauda deve ser 'superior' ou 'inferior'")
     else:
@@ -345,9 +346,9 @@ def scenario_significance(
         )
     if n < n_minimo:
         avisos.append(
-            f"Só {n} iterações atingiram o cenário ({fracao:.2%}). Abaixo de "
+            f"Só {n} iterações atingiram o cenário ({br(fracao, '.2%')}). Abaixo de "
             f"{n_minimo} a mediana do subconjunto é instável e o limiar de "
-            f"{limiar:g} passa a ser cruzado por ruído de amostragem. Rode com "
+            f"{br(limiar, 'g')} passa a ser cruzado por ruído de amostragem. Rode com "
             f"mais iterações antes de agir sobre este ranking."
         )
 

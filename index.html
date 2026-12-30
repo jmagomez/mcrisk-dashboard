@@ -481,7 +481,7 @@
 // `tests/test_manifesto_web.py` compara esta lista com o diretorio e falha se
 // divergirem, para o defeito nao voltar pela mesma porta.
 const PY_ARQUIVOS = ["__init__.py","convergence.py","copula.py","correlation.py",
-                     "distributions.py","engine.py","entrada.py","fitting.py","formula.py",
+                     "distributions.py","engine.py","entrada.py","fitting.py","formato.py","formula.py",
                      "sampling.py","scenarios.py","sensitivity.py","summary.py"];
 
 const COLA = `
@@ -716,6 +716,18 @@ function fmt(x, casas = 4) {
   if (a !== 0 && (a < 1e-4 || a >= 1e15)) return x.toExponential(3).replace(".", ",");
   return x.toLocaleString("pt-BR", { maximumSignificantDigits: casas });
 }
+
+// AIC e BIC se leem pela DIFERENCA: com quatro algarismos, 2500,3 e 2501,9
+// apareciam como "2.500" e "2.502", ou iguais em amostras maiores.
+function fmtCriterio(x) {
+  if (x === null || x === undefined || !isFinite(x)) return "—";
+  return x.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtP(p) {
+  return p !== null && p !== undefined && p < 1e-4 ? "&lt; 0,0001" : fmt(p, 2);
+}
+// Residuo de ponto flutuante (1e-16) e zero, nao um coeficiente.
+function semResiduo(x) { return x !== null && Math.abs(x) < 1e-9 ? 0 : x; }
 
 function sanitizar(rotulo, i) {
   // Faixa \u0300-\u036f escrita com escapes de proposito: sao marcas combinantes,
@@ -1333,7 +1345,7 @@ function mostrar(r) {
     $("metricaserro").innerHTML = [
       ["Replicações", rp.replicacoes], ["Média das réplicas", fmt(rp.media)],
       ["Erro padrão (válido)", fmt(rp.erro_padrao)],
-      ["IC 95% da média", `[${fmt(rp.ic_inf)}, ${fmt(rp.ic_sup)}]`],
+      ["IC 95% da média", `${fmt(rp.ic_inf)} a ${fmt(rp.ic_sup)}`],
     ].map(([rot, val]) =>
       `<div class="metrica"><div class="rot">${rot}</div><div class="val">${val}</div></div>`).join("");
     $("avisoerro").innerHTML = `<p class="dica">Erro estimado a partir de replicações
@@ -1341,7 +1353,7 @@ function mostrar(r) {
   } else {
     $("metricaserro").innerHTML = [
       ["Erro padrão s/√n", fmt(r.erro_padrao)],
-      ["IC 95% da média", `[${fmt(r.ic_media[0])}, ${fmt(r.ic_media[1])}]`],
+      ["IC 95% da média", `${fmt(r.ic_media[0])} a ${fmt(r.ic_media[1])}`],
       ["n para ±1% da média", r.n_para_1pct === null ? "—" :
         Math.round(r.n_para_1pct).toLocaleString("pt-BR")],
     ].map(([rot, val]) =>
@@ -1412,8 +1424,8 @@ function desenharTornado(r) {
   $("tabsens").innerHTML =
     "<tr><th>variável</th><th>Spearman</th><th>p-valor</th><th>SRRC</th><th>contrib. %</th></tr>" +
     sens.map(v => `<tr><td>${esc(v.variavel)}</td><td>${fmt(v.spearman, 3)}</td>` +
-      `<td>${fmt(v.p_valor, 2)}</td><td>${fmt(v.srrc, 3)}</td>` +
-      `<td>${fmt(v.contrib_variancia_pct, 3)}</td></tr>`).join("");
+      `<td>${fmtP(v.p_valor)}</td><td>${fmt(semResiduo(v.srrc), 3)}</td>` +
+      `<td>${fmt(semResiduo(v.contrib_variancia_pct), 3)}</td></tr>`).join("");
 
   $("r2nota").textContent =
     `R² da regressão de postos = ${fmt(r.rank_r2, 3)}. É a fração do comportamento do ` +
@@ -1534,6 +1546,8 @@ function mostrarAjuste(res) {
       const v = l[c];
       if (c === "distribuicao" || c === "parametros") return `<td>${esc(v === null ? "—" : v)}</td>`;
       if (c === "n_params") return `<td>${v}</td>`;
+      if (["logL", "AIC", "AICc", "BIC"].includes(c)) return `<td>${fmtCriterio(v)}</td>`;
+      if (c.endsWith("_p_boot")) return `<td>${fmtP(v)}</td>`;
       return `<td>${fmt(v, 4)}</td>`;
     }).join("") + "</tr>").join("");
 
@@ -1587,7 +1601,7 @@ function desenharAjuste() {
       xaxis: { title: "quantis teóricos" }, yaxis: { title: "quantis amostrais" } }), OPCOES);
 
   $("fitparams").innerHTML = `<p class="dica"><strong>Parâmetros ajustados (${esc(d.nome)}):</strong>
-    <code>${d.params.map(p => fmt(p, 6)).join(", ")}</code> — na parametrização loc/scale do
+    <code>${d.params.map(p => fmt(p, 6)).join("; ")}</code> — na parametrização loc/scale do
     <code>scipy.stats</code>. Confira a correspondência antes de transcrever para a aba 1.</p>`;
 }
 

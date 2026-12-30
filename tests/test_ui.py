@@ -59,7 +59,7 @@ def metrica(at: AppTest, rotulo: str) -> str:
 
 def num(txt: str) -> float:
     """Converte o texto exibido numa metrica de volta para float."""
-    return float(txt.replace(",", ""))
+    return float(txt.rstrip("%").replace(".", "").replace(",", "."))
 
 
 def rodar_soma_de_normais(iteracoes: int = 50_000, metodo: str = "lhs") -> AppTest:
@@ -139,8 +139,8 @@ def test_var_e_cvar_aparecem_e_cvar_e_mais_extremo():
 
 def test_probabilidade_de_limiar_e_exibida_e_complementar():
     at = rodar_soma_de_normais()
-    abaixo = float(metrica(at, "P(X ≤ 13.49)").rstrip("%"))
-    acima = float(metrica(at, "P(X > 13.49)").rstrip("%"))
+    abaixo = num(metrica(at, "P(X ≤ 13,49)"))
+    acima = num(metrica(at, "P(X > 13,49)"))
     assert abs(abaixo + acima - 100.0) < 0.01
 
 
@@ -708,8 +708,8 @@ def test_clayton_e_gumbel_colocam_a_cauda_em_lados_opostos_na_tela():
         _ligar_correlacao(at, 0.6)
         at.radio(key="dependence").set_value(fam).run()
         return (
-            float(metrica(at, "lambda inferior")),
-            float(metrica(at, "lambda superior")),
+            num(metrica(at, "lambda inferior")),
+            num(metrica(at, "lambda superior")),
         )
     ci, cs = lambdas("clayton")
     gi, gs = lambdas("gumbel")

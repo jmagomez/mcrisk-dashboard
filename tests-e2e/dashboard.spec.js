@@ -330,13 +330,17 @@ test("o ajuste elege a familia correta e recupera os parametros", async () => {
 
   // E os parametros ajustados devem estar proximos dos que geraram os dados.
   // O paragrafo tem dois <code> (os parametros e a mencao a scipy.stats);
-  // queremos o primeiro. E o separador e ", " porque em pt-BR a virgula
-  // tambem e o separador decimal.
+  // queremos o primeiro. O separador e "; " porque em pt-BR a virgula e o
+  // decimal.
   await expect(page.locator("#fitparams")).toContainText("normal");
   const texto = await page.locator("#fitparams code").first().innerText();
-  const partes = texto.split(", ").map((s) => numero(s));
+  const partes = texto.split("; ").map((s) => numero(s));
   expect(partes[0]).toBeCloseTo(50, 0);
   expect(partes[1]).toBeCloseTo(8, 0);
+
+  // AIC se le pela diferenca entre candidatas: duas casas, sem arredondar
+  // para algarismos significativos.
+  await expect(primeira.locator("td").nth(4)).toHaveText(/^-?[\d.]+,\d\d$/);
 
   // Sob H0 verdadeira o bootstrap nao deve rejeitar.
   const pKS = numero(await primeira.locator("td").nth(8).innerText());
