@@ -251,6 +251,7 @@ mcrisk/
   copula.py          cinco cópulas, dependência de cauda, ajuste a dados
   scenarios.py       cenários condicionais, de estresse e significância
   convergence.py     critério de parada com tolerância e confiança
+  formato.py         números de tela com vírgula decimal
   formula.py         avaliador seguro de fórmulas (AST + lista branca)
   engine.py          orquestração da simulação
   entrada.py         leitura de números colados e de CSV, com vírgula decimal

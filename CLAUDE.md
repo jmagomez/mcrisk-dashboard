@@ -67,7 +67,10 @@ em `mcrisk/`, acrescente-o a `PY_ARQUIVOS` na mesma mudança.
 10. **Na página web, correlação é guardada pelo id das variáveis**, nunca pela
    posição na grade: por posição, remover uma variável passava a correlação
    dela para outro par.
-11. **Teste de bug é executado antes da correção**, para confirmar que o defeito
+11. **Número em texto de tela passa por `br()`** (`mcrisk/formato.py`), nunca por
+   `{x:.3f}`: as mensagens do motor aparecem na página web, que usa vírgula.
+   Exportação e `repr` ficam com ponto. `tests/test_formato.py` cobra.
+12. **Teste de bug é executado antes da correção**, para confirmar que o defeito
    era real (`tests/test_auditoria.py`). Teste que já passa no código defeituoso
    não vale nada.
 
@@ -83,6 +86,7 @@ em `mcrisk/`, acrescente-o a `PY_ARQUIVOS` na mesma mudança.
 | `fitting.py` | ajuste por máxima verossimilhança, ranking AIC/BIC, KS e AD |
 | `formula.py` | avaliação restrita da fórmula de saída |
 | `entrada.py` | lê números colados e CSV: decide se a vírgula é decimal |
+| `formato.py` | `br()`: número de tela com vírgula decimal |
 | `sensitivity.py` | tornado, a partir da própria amostra |
 | `convergence.py` | critério quantitativo de parada |
 | `scenarios.py` | cenários e estresse |
