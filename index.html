@@ -1468,7 +1468,7 @@ function atualizarDadosAjuste() {
   }
   const d = JSON.parse(py.globals.get("descrever_dados")(JSON.stringify(dadosAjuste)));
   let html = avisosLista($("fitdados").value) + `<div class="metricas">` + Object.entries(d).map(([k, v]) =>
-    `<div class="metrica"><div class="rot">${k}</div><div class="val">${
+    `<div class="metrica"><div class="rot">${rotulo(k)}</div><div class="val">${
       k === "n" ? v : fmt(v)}</div></div>`).join("") + `</div>`;
   if (d.n < 30) {
     html += `<div class="aviso">Apenas ${d.n} observações. Com amostras pequenas o ranking
@@ -1537,11 +1537,21 @@ $("ajustar").addEventListener("click", async () => {
   $("ajustar").disabled = false;
 });
 
+// Chave do motor e identificador; na tela vai o nome por extenso, com acento.
+const ROTULOS = {
+  n: "observações", media: "média", desvio: "desvio-padrão", minimo: "mínimo",
+  maximo: "máximo", curtose_excesso: "curtose (excesso)",
+  distribuicao: "distribuição", peso_akaike: "peso de Akaike", n_params: "nº de parâmetros",
+  logL: "log-verossimilhança", KS_p_boot: "KS: p-valor", AD_p_boot: "AD: p-valor",
+  parametros: "parâmetros",
+};
+const rotulo = (k) => ROTULOS[k] || k;
+
 function mostrarAjuste(res) {
   $("fitres").classList.remove("oculto");
   const cols = ["distribuicao", "peso_akaike", "n_params", "logL", "AIC", "AICc", "BIC",
                 "KS", "KS_p_boot", "AD", "AD_p_boot", "parametros"];
-  $("tabfit").innerHTML = "<tr>" + cols.map(c => `<th>${c}</th>`).join("") + "</tr>" +
+  $("tabfit").innerHTML = "<tr>" + cols.map(c => `<th>${rotulo(c)}</th>`).join("") + "</tr>" +
     res.linhas.map(l => "<tr>" + cols.map(c => {
       const v = l[c];
       if (c === "distribuicao" || c === "parametros") return `<td>${esc(v === null ? "—" : v)}</td>`;
