@@ -60,7 +60,14 @@ em `mcrisk/`, acrescente-o a `PY_ARQUIVOS` na mesma mudança.
    (`mcrisk/scenarios.py`). Confundi-los é o erro comum da área.
 8. **Teste de desempenho mede a forma como o custo cresce, não tempo absoluto.**
    Máquina de CI é ruidosa, e limite absoluto vira falha intermitente.
-9. **Teste de bug é executado antes da correção**, para confirmar que o defeito
+9. **Texto digitado, colado ou de CSV vira número só em `mcrisk/entrada.py`**, e
+   leitura ambígua aparece na tela. Até 30/12/2026 cada interface tinha o seu
+   `split(",")`: uma coluna do Excel com vírgula decimal virava o dobro de
+   valores, e um CSV de data e preço virava a lista dos anos.
+10. **Na página web, correlação é guardada pelo id das variáveis**, nunca pela
+   posição na grade: por posição, remover uma variável passava a correlação
+   dela para outro par.
+11. **Teste de bug é executado antes da correção**, para confirmar que o defeito
    era real (`tests/test_auditoria.py`). Teste que já passa no código defeituoso
    não vale nada.
 
@@ -75,6 +82,7 @@ em `mcrisk/`, acrescente-o a `PY_ARQUIVOS` na mesma mudança.
 | `copula.py` | dependência Gaussiana e t de Student |
 | `fitting.py` | ajuste por máxima verossimilhança, ranking AIC/BIC, KS e AD |
 | `formula.py` | avaliação restrita da fórmula de saída |
+| `entrada.py` | lê números colados e CSV: decide se a vírgula é decimal |
 | `sensitivity.py` | tornado, a partir da própria amostra |
 | `convergence.py` | critério quantitativo de parada |
 | `scenarios.py` | cenários e estresse |

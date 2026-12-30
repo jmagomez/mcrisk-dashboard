@@ -7,6 +7,7 @@ Modulos:
     correlation   : correlacao de posto por Iman-Conover, reparo PSD
     copula        : cinco copulas (Gaussiana, t, Clayton, Gumbel, Frank),
                     dependencia de cauda em forma fechada, ajuste a dados
+    entrada       : leitura de numeros colados ou de CSV, com virgula decimal
     formula       : avaliacao segura de formulas de saida (sem eval cru)
     engine        : orquestracao da simulacao
     summary       : estatisticas de saida, medidas de risco de queda e erro
@@ -31,6 +32,7 @@ from . import (  # noqa: F401
     correlation,
     distributions,
     engine,
+    entrada,
     fitting,
     formula,
     sampling,
@@ -45,6 +47,7 @@ __all__ = [
     "correlation",
     "distributions",
     "engine",
+    "entrada",
     "fitting",
     "formula",
     "sampling",
