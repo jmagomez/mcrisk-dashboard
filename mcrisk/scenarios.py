@@ -40,6 +40,10 @@ from .summary import conditional_value_at_risk, describe, value_at_risk
 # Abaixo disso a estatistica condicional e ruido: 30 pontos nao estimam um P95.
 MIN_ITERACOES_CONDICIONAL = 200
 
+# O parametro de `value_at_risk` e a CAUDA, nao a confianca: "VaR 95%" pede 0.05.
+# Passar 0.95 devolvia o P95 como VaR e a media de quase tudo como CVaR.
+CAUDA_95 = 0.05
+
 
 @dataclass
 class CenarioCondicional:
@@ -84,8 +88,8 @@ def conditional(
             f"indicação de ordem de grandeza."
         )
     resumo = dict(describe(y))
-    resumo["var_95"] = value_at_risk(y, 0.95)
-    resumo["cvar_95"] = conditional_value_at_risk(y, 0.95)
+    resumo["var_95"] = value_at_risk(y, CAUDA_95)
+    resumo["cvar_95"] = conditional_value_at_risk(y, CAUDA_95)
     return CenarioCondicional(nome, n, frac, resumo, avisos)
 
 
@@ -102,8 +106,8 @@ class CenarioEstresse:
 def _resumir(y: np.ndarray) -> Dict[str, float]:
     y = y[np.isfinite(y)]
     d = dict(describe(y))
-    d["var_95"] = value_at_risk(y, 0.95)
-    d["cvar_95"] = conditional_value_at_risk(y, 0.95)
+    d["var_95"] = value_at_risk(y, CAUDA_95)
+    d["cvar_95"] = conditional_value_at_risk(y, CAUDA_95)
     return d
 
 

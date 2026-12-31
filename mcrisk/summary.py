@@ -21,6 +21,8 @@ Referencias:
   - Stein, M. (1987). Technometrics 29(2):143-151 (dependencia sob LHS).
   - Artzner et al. (1999), "Coherent Measures of Risk", Mathematical Finance
     9(3):203-228 (por que VaR nao e subaditivo e CVaR e).
+  - Acerbi, C. & Tasche, D. (2002). "On the coherence of expected shortfall",
+    Journal of Banking & Finance 26(7):1487-1503 (CVaR com empate no VaR).
 """
 
 from __future__ import annotations
@@ -132,14 +134,25 @@ def value_at_risk(x: np.ndarray, alpha: float = 0.05, loss_is_low: bool = True):
 def conditional_value_at_risk(
     x: np.ndarray, alpha: float = 0.05, loss_is_low: bool = True
 ):
-    """CVaR / Expected Shortfall: media condicional alem do VaR."""
+    """CVaR / Expected Shortfall: media dos piores `alpha` das iteracoes.
+
+    Conta EXATAMENTE `alpha * n` iteracoes, a ultima com peso fracionario
+    (Acerbi & Tasche, 2002). A media de `x <= VaR` so e a mesma coisa quando nao
+    ha empate no VaR. Num risco de evento (Bernoulli x impacto) ha: com 3% de
+    chance de perder 100, o VaR 5% e 0, `x <= 0` e a amostra inteira, e o CVaR
+    saia -3 em vez de -60.
+    """
     x = np.asarray(x, dtype=float)
-    x = x[np.isfinite(x)]
-    v = value_at_risk(x, alpha, loss_is_low)
-    tail = x[x <= v] if loss_is_low else x[x >= v]
-    if tail.size == 0:
+    x = np.sort(x[np.isfinite(x)])
+    if x.size == 0:
         return float("nan")
-    return float(np.mean(tail))
+    if not loss_is_low:
+        x = x[::-1]
+    k = alpha * x.size
+    inteiras = min(int(k), x.size - 1)
+    if inteiras == 0:
+        return float(x[0])
+    return float((x[:inteiras].sum() + (k - inteiras) * x[inteiras]) / k)
 
 
 def replicate_summary(

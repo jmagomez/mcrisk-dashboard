@@ -67,6 +67,15 @@ class SensitivityResult:
         ]
 
 
+def _constante(v: np.ndarray) -> bool:
+    """Sem variacao alem do arredondamento.
+
+    `np.allclose` tem tolerancia relativa de 1e-5: um preco de 1.000.000 com
+    desvio de 1 passava por constante e saia do tornado com sensibilidade zero.
+    """
+    return bool(np.ptp(v) <= 1e-12 * np.max(np.abs(v)))
+
+
 def _ranks(a: np.ndarray) -> np.ndarray:
     return stats.rankdata(a, axis=0)
 
@@ -117,7 +126,7 @@ def analyze(
     spearman_p = np.full(k, np.nan)
     constant_cols: List[int] = []
     for j in range(k):
-        if np.allclose(X[:, j], X[0, j]):
+        if _constante(X[:, j]):
             constant_cols.append(j)
             spearman[j], spearman_p[j] = 0.0, 1.0
             continue
@@ -134,7 +143,7 @@ def analyze(
     # --- regressao de postos padronizada ---
     srrc = np.zeros(k)
     rank_r2 = float("nan")
-    if n > k + 1 and not np.allclose(y, y[0]):
+    if n > k + 1 and not _constante(y):
         Rx = _ranks(X)
         Ry = _ranks(y)
         sx = Rx.std(axis=0, ddof=1)
@@ -343,7 +352,7 @@ def change_in_output_statistic(
     constantes: List[int] = []
     for j in range(k):
         col = X[:, j]
-        if np.allclose(col, col[0]):
+        if _constante(col):
             constantes.append(j)
             valores[j, :] = base
             centros[j, :] = col[0]

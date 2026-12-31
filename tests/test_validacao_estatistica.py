@@ -256,3 +256,38 @@ def test_lhs_cobre_todos_os_estratos():
     u = unit_samples(n, 1, method="lhs", rng=np.random.default_rng(3))[:, 0]
     estratos = np.floor(u * n).astype(int)
     assert len(np.unique(estratos)) == n, "cada estrato tem de receber exatamente um ponto"
+
+
+def test_cvar_de_risco_de_evento_conta_so_a_cauda():
+    """3% de chance de perder 100: os 5% piores sao 3% de -100 e 2% de 0, media -60."""
+    y = np.concatenate([np.full(300, -100.0), np.zeros(9_700)])
+    assert summary.value_at_risk(y, 0.05) == 0.0
+    assert summary.conditional_value_at_risk(y, 0.05) == pytest.approx(-60.0)
+    assert summary.conditional_value_at_risk(-y, 0.05, loss_is_low=False) == pytest.approx(60.0)
+
+
+def test_cvar_com_cauda_menor_que_uma_iteracao_e_o_pior_valor():
+    assert summary.conditional_value_at_risk(np.array([3.0, 1.0, 2.0]), 0.05) == 1.0
+
+
+def test_var_do_cenario_e_o_mesmo_da_tela_principal():
+    """O cenario pedia a cauda de 0.95: "VaR 95%" saia igual ao P95."""
+    from mcrisk import scenarios
+
+    y = np.random.default_rng(1).normal(100.0, 20.0, 20_000)
+    resumo = scenarios._resumir(y)
+    assert resumo["var_95"] == summary.value_at_risk(y, 0.05)
+    assert resumo["cvar_95"] == summary.conditional_value_at_risk(y, 0.05)
+    assert resumo["cvar_95"] < resumo["var_95"] < resumo["media"]
+
+
+def test_entrada_de_desvio_pequeno_diante_da_media_nao_e_constante():
+    from mcrisk import sensitivity
+
+    rng = np.random.default_rng(2)
+    preco, ruido = rng.normal(1e6, 1.0, 5_000), rng.normal(0.0, 0.5, 5_000)
+    X, y = np.column_stack([preco, ruido]), preco + ruido
+    r = sensitivity.analyze(X, y, ["preco", "ruido"])
+    assert r.spearman[0] > 0.8 and not any("constantes" in a for a in r.warnings)
+    fixa = sensitivity.analyze(np.column_stack([np.full(5_000, 0.1), ruido]), y, ["fixa", "ruido"])
+    assert any("constantes" in a for a in fixa.warnings)
