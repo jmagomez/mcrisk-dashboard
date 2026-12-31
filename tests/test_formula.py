@@ -206,3 +206,16 @@ def test_sanitize_variable_name(entrada, esperado):
 def test_nome_sanitizado_e_identificador_valido():
     for s in ["Preço!!", "123", "  ", "a-b-c", "ãéî"]:
         assert sanitize_variable_name(s).isidentifier()
+
+
+@pytest.mark.parametrize("formula", ["9**9**9", "a + 9**9**9", "10**400", "0**-1", "(-8)**0.5"])
+def test_potencia_entre_constantes_que_estoura_e_recusada_na_hora(formula):
+    """Com inteiros do Python, 9**9**9 travava a aba do navegador."""
+    with pytest.raises(FormulaError, match="potência"):
+        Formula(formula, VARS).evaluate(DADOS)
+
+
+def test_potencia_com_amostra_e_entre_constantes_comuns_nao_mudou():
+    assert np.array_equal(Formula("a**2", VARS).evaluate(DADOS), DADOS["a"] ** 2)
+    assert np.array_equal(Formula("2**a", VARS).evaluate(DADOS), 2 ** DADOS["a"])
+    assert np.array_equal(Formula("a * 2**3**2", VARS).evaluate(DADOS), DADOS["a"] * 512)
