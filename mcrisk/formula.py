@@ -24,6 +24,7 @@ arrays de tamanho n, nao n vezes sobre escalares.
 from __future__ import annotations
 
 import ast
+from functools import reduce
 from typing import Dict, List
 
 import numpy as np
@@ -42,6 +43,14 @@ def _desconto(taxa, periodo):
     )
 
 
+def _minimo(*valores):
+    return reduce(np.minimum, valores)
+
+
+def _maximo(*valores):
+    return reduce(np.maximum, valores)
+
+
 ALLOWED_FUNCS = {
     # elementares
     "abs": np.abs,
@@ -55,8 +64,8 @@ ALLOWED_FUNCS = {
     "ceil": np.ceil,
     "clip": np.clip,
     # agregacao elementwise entre variaveis
-    "min": np.minimum,
-    "max": np.maximum,
+    "min": _minimo,
+    "max": _maximo,
     # condicional (equivalente ao SE do Excel)
     "se": np.where,
     "where": np.where,
@@ -68,9 +77,26 @@ ALLOWED_FUNCS = {
     "tan": np.tan,
 }
 
+# Quantos argumentos cada funcao aceita: (minimo, maximo); None = sem limite.
+#
+# NAO e so ergonomia. Nas funcoes do numpy o argumento posicional a mais e o
+# `out`: `max(a, b, c)` com np.maximum devolvia max(a, b), ignorava c e ainda
+# GRAVAVA o resultado em cima da amostra de c. `log(x, base)` devolvia ln(x) e
+# destruia a base. Nenhum erro, so um numero errado com cara de certo.
+ARIDADE = {
+    "min": (2, None),
+    "max": (2, None),
+    "clip": (3, 3),
+    "se": (3, 3),
+    "where": (3, 3),
+    "desconto": (2, 2),
+    "round": (1, 2),
+}
+ARIDADE_PADRAO = (1, 1)
+
 FUNC_HELP = {
     "se(cond, a, b)": "condicional vetorizado, equivalente ao SE do Excel",
-    "min(a, b) / max(a, b)": "mínimo/máximo elemento a elemento",
+    "min(a, b, ...) / max(a, b, ...)": "mínimo/máximo elemento a elemento, com dois ou mais valores",
     "clip(x, lo, hi)": "limita x ao intervalo [lo, hi]",
     "abs, exp, log, log10, sqrt, sign": "funções elementares",
     "round, floor, ceil": "arredondamentos",
@@ -147,6 +173,12 @@ class Formula:
                     )
                 if node.keywords:
                     raise FormulaError("argumentos nomeados não são suportados")
+                self._validar_aridade(node.func.id, len(node.args))
+            elif isinstance(node, ast.Compare) and len(node.ops) > 1:
+                raise FormulaError(
+                    "comparação encadeada não é suportada: em vez de 0 < x < 1, "
+                    "escreva (0 < x) & (x < 1)"
+                )
             elif isinstance(node, ast.Name):
                 if node.id in ALLOWED_FUNCS:
                     continue
@@ -161,6 +193,20 @@ class Formula:
                 if not isinstance(node.value, (int, float, bool)):
                     raise FormulaError("apenas literais numéricos são permitidos")
         return used
+
+    @staticmethod
+    def _validar_aridade(nome: str, n: int) -> None:
+        minimo, maximo = ARIDADE.get(nome, ARIDADE_PADRAO)
+        if n >= minimo and (maximo is None or n <= maximo):
+            return
+        if maximo is None:
+            esperado = f"{minimo} ou mais"
+        elif minimo == maximo:
+            esperado = str(minimo)
+        else:
+            esperado = f"{minimo} ou {maximo}"
+        dica = " Para outra base, use log(x) / log(base)." if nome == "log" else ""
+        raise FormulaError(f"{nome} espera {esperado} argumento(s), recebeu {n}.{dica}")
 
     # -- avaliacao ----------------------------------------------------------
     def evaluate(self, variables: Dict[str, np.ndarray]) -> np.ndarray:
