@@ -58,6 +58,33 @@ def test_funcoes_elementares():
     assert np.allclose(Formula("clip(a, 2, 3)", VARS).evaluate(DADOS), [2, 2, 3, 3])
 
 
+def test_min_e_max_com_tres_valores_usam_os_tres_e_nao_alteram_a_amostra():
+    """O terceiro posicional de np.maximum e `out`: c era ignorado e sobrescrito."""
+    dados = {
+        "a": np.array([1.0, 5.0]), "b": np.array([2.0, 3.0]), "c": np.array([10.0, 4.0]),
+    }
+    antes = {k: v.copy() for k, v in dados.items()}
+    assert np.allclose(Formula("max(a, b, c)", VARS).evaluate(dados), [10.0, 5.0])
+    assert np.allclose(Formula("min(a, b, c)", VARS).evaluate(dados), [1.0, 3.0])
+    for k, v in antes.items():
+        assert np.array_equal(dados[k], v), f"a formula alterou a amostra de {k}"
+
+
+@pytest.mark.parametrize(
+    "formula",
+    ["log(a, b)", "sqrt(a, b)", "abs(a, b)", "exp(a, b)", "clip(a, 2, 3, b)", "se(a > 2)",
+     "se(a > 2, b)", "max(a)", "desconto(a)", "round(a, 2, b)", "log()"],
+)
+def test_numero_errado_de_argumentos_e_rejeitado(formula):
+    with pytest.raises(FormulaError, match="argumento"):
+        Formula(formula, VARS)
+
+
+def test_comparacao_encadeada_explica_a_forma_certa():
+    with pytest.raises(FormulaError, match="&"):
+        Formula("se(0 < a < 3, 1, 0)", VARS)
+
+
 def test_operadores_logicos_elementwise():
     f = Formula("se((a > 1) & (c < 1), 1, 0)", VARS)
     assert np.allclose(f.evaluate(DADOS), [0, 1, 0, 0])
