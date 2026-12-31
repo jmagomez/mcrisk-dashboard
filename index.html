@@ -191,7 +191,7 @@
         <summary>Funções disponíveis</summary>
         <table style="margin-top:8px">
           <tr><td><code>se(cond, a, b)</code></td><td style="text-align:left">condicional vetorizado, equivalente ao SE do Excel</td></tr>
-          <tr><td><code>min(a,b)</code> / <code>max(a,b)</code></td><td style="text-align:left">mínimo/máximo elemento a elemento</td></tr>
+          <tr><td><code>min(a,b,…)</code> / <code>max(a,b,…)</code></td><td style="text-align:left">mínimo/máximo elemento a elemento, com dois ou mais valores</td></tr>
           <tr><td><code>clip(x, lo, hi)</code></td><td style="text-align:left">limita x ao intervalo [lo, hi]</td></tr>
           <tr><td><code>abs, exp, log, log10, sqrt, sign</code></td><td style="text-align:left">funções elementares</td></tr>
           <tr><td><code>round, floor, ceil</code></td><td style="text-align:left">arredondamentos</td></tr>
@@ -928,7 +928,7 @@ function renderVars() {
           ? v.params[p.name] : "";
         return `<div><label for="p-${v.id}-${p.name}" title="${esc(p.help || "")}">${esc(p.label)}</label>
           <input id="p-${v.id}-${p.name}" type="number" step="any" data-id="${v.id}" data-param="${p.name}"
-                 value="${val}" placeholder="obrigatório"></div>`;
+                 value="${esc(val)}" placeholder="obrigatório"></div>`;
       }).join("") + `</div>`;
       if (spec.notes) campos += `<div class="nota">${esc(spec.notes)}</div>`;
       if (spec.reference) campos += `<p class="dica">Referência: ${esc(spec.reference)}</p>`;
