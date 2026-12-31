@@ -213,7 +213,8 @@ tamanho n, não n vezes sobre escalares.
 - **IC para a média:** normal via TCL. Inválido sob LHS e sob variância
   infinita.
 - **VaR:** percentil α (ou 1−α, conforme a orientação da perda).
-- **CVaR / Expected Shortfall:** média condicional além do VaR.
+- **CVaR / Expected Shortfall:** média dos piores `alpha · n` valores, o último com peso
+  fracionário (Acerbi & Tasche, 2002). Vale também quando há empate no VaR, caso dos riscos de evento.
 
 O app reporta VaR e CVaR juntos porque o VaR **não é uma medida coerente de
 risco** — não satisfaz subaditividade (Artzner et al., 1999).
