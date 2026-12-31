@@ -24,6 +24,7 @@ arrays de tamanho n, nao n vezes sobre escalares.
 from __future__ import annotations
 
 import ast
+import copy
 from functools import reduce
 from typing import Dict, List
 
@@ -76,6 +77,33 @@ ALLOWED_FUNCS = {
     "cos": np.cos,
     "tan": np.tan,
 }
+
+# Nome do no que substitui `**`. Nao e identificador valido: ninguem o digita.
+_NOME_POTENCIA = "**"
+
+
+def _potencia(base, expoente):
+    """`**` que nao faz conta exata com inteiros do Python.
+
+    `9**9**9` com inteiros tem 369 milhoes de digitos: calcular isso trava a aba
+    do navegador. Entre dois numeros a conta vai em ponto flutuante, que estoura
+    na hora; com amostra (array) o calculo e o de sempre.
+    """
+    if np.ndim(base) or np.ndim(expoente):
+        return base ** expoente
+    valor = np.power(float(base), float(expoente))
+    if not np.isfinite(valor):
+        raise FormulaError("a potência entre constantes não resulta em um número finito")
+    return float(valor)
+
+
+class _TrocaPotencia(ast.NodeTransformer):
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        if not isinstance(node.op, ast.Pow):
+            return node
+        return ast.Call(ast.Name(_NOME_POTENCIA, ast.Load()), [node.left, node.right], [])
+
 
 # Quantos argumentos cada funcao aceita: (minimo, maximo); None = sem limite.
 #
@@ -153,6 +181,8 @@ class Formula:
         except SyntaxError as e:
             raise FormulaError(f"erro de sintaxe: {e.msg}") from e
         self.used_names = self._validate()
+        arvore = _TrocaPotencia().visit(copy.deepcopy(self.tree))
+        self._codigo = compile(ast.fix_missing_locations(arvore), "<formula>", "eval")
 
     # -- validacao ----------------------------------------------------------
     def _validate(self) -> List[str]:
@@ -215,9 +245,12 @@ class Formula:
             raise FormulaError(f"variáveis sem valores: {', '.join(missing)}")
         env: Dict[str, object] = dict(ALLOWED_FUNCS)
         env.update({k: np.asarray(v) for k, v in variables.items()})
-        code = compile(self.tree, filename="<formula>", mode="eval")
+        env[_NOME_POTENCIA] = _potencia
         with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-            result = eval(code, {"__builtins__": {}}, env)  # noqa: S307
+            try:
+                result = eval(self._codigo, {"__builtins__": {}}, env)  # noqa: S307
+            except OverflowError as e:
+                raise FormulaError("há um número grande demais na fórmula") from e
         arr = np.asarray(result, dtype=float)
         if arr.ndim == 0:
             n = max((np.size(v) for v in variables.values()), default=1)
