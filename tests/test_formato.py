@@ -13,7 +13,8 @@ import pytest
 from mcrisk.formato import br, br_tabela
 
 RAIZ = Path(__file__).resolve().parents[1]
-ARQUIVOS = [RAIZ / "app.py", RAIZ / "charts.py", *sorted((RAIZ / "mcrisk").glob("*.py"))]
+ARQUIVOS = [RAIZ / "app.py", RAIZ / "charts.py", *sorted((RAIZ / "telas").glob("*.py")),
+            *sorted((RAIZ / "mcrisk").glob("*.py"))]
 
 
 @pytest.mark.parametrize("x,formato,esperado", [
@@ -41,7 +42,7 @@ def test_br_tabela(x, esperado):
     assert br_tabela(x) == esperado
 
 
-@pytest.mark.parametrize("caminho", ARQUIVOS, ids=lambda c: c.name)
+@pytest.mark.parametrize("caminho", ARQUIVOS, ids=lambda c: f"{c.parent.name}/{c.name}")
 def test_f_string_de_tela_nao_formata_numero_com_ponto(caminho):
     """`{x:.3f}` escreve ponto; em texto de tela use `br(x, ".3f")`."""
     arvore = ast.parse(caminho.read_text(encoding="utf-8"))

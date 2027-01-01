@@ -16,6 +16,7 @@ alguém mexer sem saber. O que ele não repete:
 ```
 mcrisk/          motor puro: NumPy + SciPy, sem I/O, sem biblioteca gráfica
   ├── app.py     Streamlit (local)        } charts.py desenha para os dois,
+  │   └── telas/ uma por aba; comum.py     }
   └── index.html Pyodide (GitHub Pages)   } e fica FORA do pacote de propósito
 ```
 
@@ -23,7 +24,7 @@ O pacote não importa biblioteca gráfica porque ele roda também no navegador v
 Pyodide e em script de terceiro. Gráfico é apresentação e mora em `charts.py`.
 
 A versão web roda o mesmo pacote deste repositório, então os números das duas
-não podem divergir. Qualquer cálculo que entre só no `app.py` ou só no
+não podem divergir. Qualquer cálculo que entre só em `telas/` ou só no
 `index.html` rompe essa garantia — ele nasce em `mcrisk/`.
 
 ## O manifesto do navegador, que é a armadilha nº 1
@@ -36,6 +37,18 @@ abrir**, com um `ImportError` de inicialização parcial que não diz o que houv
 Foi exatamente o que aconteceu quando `copula`, `convergence` e `scenarios`
 entraram no pacote. `tests/test_manifesto_web.py` trava isso: ao criar um módulo
 em `mcrisk/`, acrescente-o a `PY_ARQUIVOS` na mesma mudança.
+
+## As telas do Streamlit
+
+O `app.py` só monta a página; cada aba é um módulo de `telas/` com uma função
+`mostrar()`. Duas regras:
+
+- **Nada de `st.` fora de função em `telas/`.** O Streamlit reexecuta o `app.py`
+  a cada clique, mas importa cada módulo uma vez por processo: um
+  `st.session_state.setdefault` solto só valeria para a primeira sessão. Por isso
+  existe `comum.iniciar_estado()`. `tests/test_telas.py` cobra.
+- **O que a barra lateral escolhe chega por parâmetro** (`comum.Controles`), não
+  por variável global.
 
 ## Invariantes (não negociáveis)
 

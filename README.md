@@ -258,7 +258,8 @@ mcrisk/
   summary.py         estatísticas de saída e erro de simulação
   sensitivity.py     índices de sensibilidade e tornado
   fitting.py         MLE, AIC/BIC, K-S e A-D com bootstrap
-app.py               interface Streamlit (completa)
+app.py               interface Streamlit (completa): monta a página e chama as telas
+telas/               uma por aba, mais `comum.py` (rótulos, estado e funções compartilhadas)
 charts.py            figuras do dashboard (fora do pacote: o motor não depende de Plotly)
 tools/benchmark.py   gera todos os números do BENCHMARK.md
 index.html           interface de navegador (Pyodide), publicada no GitHub Pages
