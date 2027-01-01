@@ -15,10 +15,13 @@ vazio passava, mas usa-lo de verdade quebrava.
 
 from __future__ import annotations
 
+import json
+
 import numpy as np
 import pytest
 from scipy import stats as st_
 from streamlit.testing.v1 import AppTest
+from streamlit.testing.v1.element_tree import ElementTree
 
 TIMEOUT = 300
 
@@ -463,13 +466,11 @@ def _ligar_correlacao(at: AppTest, rho: float = 0.6) -> AppTest:
     # caixa nova acrescentada acima dela.
     caixas = [c for c in at.checkbox if "correlação" in (c.label or "").lower()]
     assert caixas, "caixa de aplicar correlacao nao encontrada"
+    # Valores ja digitados, guardados por par de ids; ligar o uso remonta a grade.
+    at.session_state["corr_pares"] = {(1, 2): rho, (2, 1): rho}
     caixas[0].set_value(True).run()
     assert not at.exception, [str(e.value) for e in at.exception]
-    df = at.session_state["corr_df"]
-    df.iloc[0, 1] = rho
-    df.iloc[1, 0] = rho
-    at.session_state["corr_df"] = df
-    at.run()
+    assert at.session_state["corr_df"].iloc[0, 1] == rho
     return at
 
 
@@ -799,3 +800,78 @@ def test_csv_brasileiro_usa_a_coluna_de_valores():
     assert num(metrica(at, "n")) == 5
     coluna = next(s for s in at.selectbox if s.label == "Coluna")
     assert coluna.options == ["preço (5 valores)"]
+
+
+# ---------------------------------------------------------------------------
+# Defeitos da interface achados na revisao de 01/01/2027
+# ---------------------------------------------------------------------------
+
+
+def _grade(no):
+    """Proto da grade de correlacao (o AppTest nao tem elemento para data_editor)."""
+    for filho in getattr(no, "children", {}).values():
+        proto = getattr(filho, "proto", None)
+        if getattr(proto, "editing_mode", 0):
+            return proto
+        achado = _grade(filho)
+        if achado is not None:
+            return achado
+    return None
+
+
+@pytest.fixture
+def editar(monkeypatch):
+    """Edita a grade como o navegador: as edicoes ficam sob o id da grade que esta
+    na tela e voltam ao servidor em TODA execucao seguinte, seja qual for o clique."""
+    feitas: dict = {}
+    original = ElementTree.get_widget_states
+
+    def com_a_grade(arvore):
+        estados = original(arvore)
+        proto = _grade(arvore)
+        if proto is not None and proto.id in feitas:
+            w = estados.widgets.add()
+            w.id = proto.id
+            w.string_value = json.dumps(
+                {"edited_rows": feitas[proto.id], "added_rows": [], "deleted_rows": []}
+            )
+        return estados
+
+    monkeypatch.setattr(ElementTree, "get_widget_states", com_a_grade)
+
+    def _editar(at: AppTest, linha: int, coluna: str, valor: float) -> None:
+        ident = _grade(at._tree).id
+        feitas.setdefault(ident, {}).setdefault(str(linha), {})[coluna] = valor
+        at.run()
+        assert not at.exception, [str(e.value) for e in at.exception]
+
+    return _editar
+
+
+def test_edicoes_seguidas_da_correlacao_nao_se_perdem(editar):
+    """A saida da grade voltava como entrada, e cada segunda edicao sumia."""
+    at = novo_app()
+    for i, nome in enumerate("abc", start=1):
+        add_var(at, i, nome, "normal", {"mu": 0, "sigma": 1})
+    next(c for c in at.checkbox if "correlação" in (c.label or "")).set_value(True).run()
+
+    editar(at, 0, "b", 0.5)
+    editar(at, 0, "c", 0.3)
+    editar(at, 1, "c", 0.2)
+    m = at.session_state["corr_df"].to_numpy()
+    assert (m[0, 1], m[0, 2], m[1, 2]) == (0.5, 0.3, 0.2)
+
+    # Variavel nova entra sem correlacao e nao apaga as que ja estavam la.
+    add_var(at, 4, "d", "normal", {"mu": 0, "sigma": 1})
+    m = at.session_state["corr_df"].to_numpy()
+    assert m.shape == (4, 4)
+    assert (m[0, 1], m[0, 2], m[1, 2], m[0, 3]) == (0.5, 0.3, 0.2, 0.0)
+
+
+def test_resultado_de_modelo_antigo_e_avisado():
+    at = _com_duas_variaveis()
+    botao(at, "Rodar simulação").click().run()
+    aviso = "mudou o modelo depois desta simulação"
+    assert not any(aviso in w.value for w in at.warning)
+    at.number_input(key="p1_mu").set_value(50.0).run()
+    assert any(aviso in w.value for w in at.warning)
