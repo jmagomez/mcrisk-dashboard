@@ -147,22 +147,18 @@ def _rodar_com_correlacao(rho: float, onde: str, iteracoes: int = 30_000):
     """Monta x,y ~ N(0,1), injeta a matriz como o editor faria, e roda.
 
     O `st.data_editor` nao e acessivel pelo AppTest nesta versao do
-    Streamlit, entao escrevemos direto em `st.session_state["corr_df"]` —
-    que e exatamente o que o editor faz. O caminho de codigo exercitado
-    (espelhamento + Iman-Conover) e o mesmo.
+    Streamlit, entao escrevemos em `st.session_state["corr_pares"]`, onde a
+    grade guarda o que foi digitado (por par de ids) e de onde ela e
+    remontada. O caminho de codigo exercitado (espelhamento + Iman-Conover)
+    e o mesmo.
     """
     at = novo_app()
     at.number_input[0].set_value(iteracoes).run()
     add_var(at, 1, "x", "normal", {"mu": 0, "sigma": 1})
     add_var(at, 2, "y", "normal", {"mu": 0, "sigma": 1})
 
-    nomes = ["x", "y"]
-    df = pd.DataFrame(np.eye(2), index=nomes, columns=nomes)
-    if onde == "superior":
-        df.iloc[0, 1] = rho
-    else:
-        df.iloc[1, 0] = rho
-    at.session_state["corr_df"] = df
+    par = (1, 2) if onde == "superior" else (2, 1)
+    at.session_state["corr_pares"] = {par: rho}
     at.session_state["usar_corr"] = True
     at.run()
 
@@ -208,11 +204,7 @@ def test_conflito_entre_triangulos_gera_aviso_na_tela():
     at = novo_app()
     add_var(at, 1, "x", "normal", {"mu": 0, "sigma": 1})
     add_var(at, 2, "y", "normal", {"mu": 0, "sigma": 1})
-    nomes = ["x", "y"]
-    df = pd.DataFrame(np.eye(2), index=nomes, columns=nomes)
-    df.iloc[0, 1] = 0.8
-    df.iloc[1, 0] = 0.2
-    at.session_state["corr_df"] = df
+    at.session_state["corr_pares"] = {(1, 2): 0.8, (2, 1): 0.2}
     at.session_state["usar_corr"] = True
     at.run()
     avisos = " ".join(w.value for w in at.warning)

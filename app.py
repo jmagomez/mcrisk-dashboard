@@ -136,16 +136,60 @@ def construir_variavel(v: dict) -> Variable:
     )
 
 
-def variaveis_validas() -> list[Variable]:
-    """Lista de Variable prontas, apenas as que passam na validacao."""
+def validas_com_id() -> list[tuple[int, Variable]]:
+    """(id, Variable) das entradas que passam na validacao. O id nao muda com o rotulo."""
     out = []
     for v in st.session_state["vars"]:
         if not v["label"]:
             continue
         var = construir_variavel(v)
         if not var.validate():
-            out.append(var)
+            out.append((v["id"], var))
     return out
+
+
+def variaveis_validas() -> list[Variable]:
+    """Lista de Variable prontas, apenas as que passam na validacao."""
+    return [var for _, var in validas_com_id()]
+
+
+def base_da_correlacao(ids: list[int], nomes: list[str]) -> pd.DataFrame:
+    """Matriz que alimenta a grade. So troca quando as variaveis (ou o uso) mudam.
+
+    Devolver a propria saida da grade como entrada dela trocava a identidade do
+    componente a cada edicao, e o Streamlit descartava a edicao seguinte: de
+    0,5 e 0,3 digitados em sequencia, so o 0,5 entrava na simulacao. Os valores
+    ficam guardados por par de ids, entao adicionar, remover ou renomear uma
+    variavel nao apaga as correlacoes das outras.
+    """
+    chave = (tuple(ids), tuple(nomes), st.session_state["usar_corr"])
+    if st.session_state["corr_chave"] != chave:
+        pares = st.session_state["corr_pares"]
+        m = np.array([[1.0 if a == b else pares.get((a, b), 0.0) for b in ids] for a in ids])
+        st.session_state["corr_base"] = pd.DataFrame(m, index=nomes, columns=nomes)
+        st.session_state["corr_chave"] = chave
+        st.session_state["corr_versao"] += 1
+    return st.session_state["corr_base"]
+
+
+def montar_spec(vv: list[Variable]) -> SimulationSpec:
+    """Especificacao com o que esta na tela agora."""
+    C = None
+    if st.session_state["usar_corr"] and st.session_state["corr_df"] is not None:
+        Cm = st.session_state["corr_df"].to_numpy(dtype=float)
+        if Cm.shape == (len(vv), len(vv)):
+            C, _ = corr_mod.mirror_triangle(Cm)
+    return SimulationSpec(
+        variables=vv,
+        formula=st.session_state["formula"],
+        iterations=int(iteracoes),
+        method=metodo,
+        seed=seed,
+        correlation=C,
+        dependence=(st.session_state.get("dependence", "iman_conover")
+                    if C is not None else "iman_conover"),
+        copula_df=float(st.session_state.get("copula_df", 5.0)),
+    )
 
 
 def rotulos_duplicados(vv: list[Variable]) -> list[str]:
@@ -231,6 +275,10 @@ def figura_br(fig: go.Figure) -> go.Figure:
 st.session_state.setdefault("vars", [])
 st.session_state.setdefault("formula", "")
 st.session_state.setdefault("corr_df", None)
+st.session_state.setdefault("corr_pares", {})
+st.session_state.setdefault("corr_base", None)
+st.session_state.setdefault("corr_chave", None)
+st.session_state.setdefault("corr_versao", 0)
 st.session_state.setdefault("usar_corr", False)
 st.session_state.setdefault("resultado", None)
 st.session_state.setdefault("replicas", None)
@@ -366,7 +414,6 @@ with aba_vars:
                 "data": "",
             }
         )
-        st.session_state["corr_df"] = None
         st.rerun()
 
     if not st.session_state["vars"]:
@@ -478,7 +525,6 @@ with aba_vars:
 
     if remover is not None:
         st.session_state["vars"].pop(remover)
-        st.session_state["corr_df"] = None
         st.rerun()
 
     vv = variaveis_validas()
@@ -506,7 +552,8 @@ with aba_vars:
 
 with aba_corr:
     st.subheader("Correlação entre as entradas")
-    vv = variaveis_validas()
+    validas = validas_com_id()
+    vv = [var for _, var in validas]
     dups = rotulos_duplicados(vv)
 
     if dups:
@@ -535,21 +582,16 @@ with aba_corr:
         )
 
         nomes = [x.label for x in vv]
-        k = len(nomes)
-        anterior = st.session_state.get("corr_df")
-        if (
-            anterior is None
-            or list(anterior.columns) != nomes
-            or list(anterior.index) != nomes
-        ):
-            anterior = pd.DataFrame(np.eye(k), index=nomes, columns=nomes)
+        ids = [i for i, _ in validas]
 
         st.session_state["usar_corr"] = st.checkbox(
             "Aplicar correlação na simulação", value=st.session_state["usar_corr"]
         )
 
+        base = base_da_correlacao(ids, nomes)
         editado = st.data_editor(
-            anterior,
+            base,
+            key=f"corr_grade_{st.session_state['corr_versao']}",
             width="stretch",
             disabled=not st.session_state["usar_corr"],
             column_config={
@@ -560,6 +602,10 @@ with aba_corr:
             },
         )
         st.session_state["corr_df"] = editado
+        st.session_state["corr_pares"].update(
+            {(a, b): editado.iat[i, j]
+             for i, a in enumerate(ids) for j, b in enumerate(ids) if i != j}
+        )
         st.caption(
             "Preencha apenas o triângulo superior ou inferior — o lado preenchido "
             "é espelhado no outro. A diagonal é forçada em 1. Se você preencher "
@@ -755,23 +801,7 @@ with aba_modelo:
         )
 
         if rodar:
-            C = None
-            if st.session_state["usar_corr"] and st.session_state["corr_df"] is not None:
-                Cm = st.session_state["corr_df"].to_numpy(dtype=float)
-                if Cm.shape == (len(vv), len(vv)):
-                    C, _ = corr_mod.mirror_triangle(Cm)
-
-            spec = SimulationSpec(
-                variables=vv,
-                formula=st.session_state["formula"],
-                iterations=int(iteracoes),
-                method=metodo,
-                seed=seed,
-                correlation=C,
-                dependence=(st.session_state.get("dependence", "iman_conover")
-                            if C is not None else "iman_conover"),
-                copula_df=float(st.session_state.get("copula_df", 5.0)),
-            )
+            spec = montar_spec(vv)
             try:
                 with st.spinner("Simulando..."):
                     if usar_replicas:
@@ -800,6 +830,12 @@ with aba_result:
         st.info("Nenhuma simulação executada ainda. Configure e rode na aba 3.")
     else:
         nome_saida = st.session_state.get("nome_saida", "Resultado")
+        if repr(montar_spec(variaveis_validas())) != repr(res.spec):
+            st.warning(
+                "Você mudou o modelo depois desta simulação. Os números abaixo são "
+                "da versão anterior: rode de novo na aba 3 para atualizar.",
+                icon="⚠️",
+            )
         y = res.output
         d = summary.describe(y)
 
@@ -1559,12 +1595,21 @@ with aba_result:
                     "parametros": v.params,
                     "valores": v.values,
                     "probabilidades": v.probs,
+                    "dados": v.data,
                 }
                 for v in res.spec.variables
             ],
             "correlacao": (
                 res.spec.correlation.tolist()
                 if res.spec.correlation is not None
+                else None
+            ),
+            "dependencia": (
+                res.spec.dependence if res.spec.correlation is not None else None
+            ),
+            "graus_de_liberdade_copula_t": (
+                res.spec.copula_df
+                if res.spec.correlation is not None and res.spec.dependence == "t"
                 else None
             ),
         }
@@ -1680,6 +1725,9 @@ with aba_ajuste:
                 "candidatas": list(candidatas),
                 "bootstrap": int(b),
             }
+            # Incerteza e mistura sao do ajuste anterior, talvez de outros dados.
+            st.session_state["incerteza"] = None
+            st.session_state["ver_media_modelos"] = False
 
         aj = st.session_state.get("ajuste")
         if aj is not None and aj["dados"] != list(dados):
