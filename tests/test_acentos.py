@@ -13,7 +13,8 @@ from pathlib import Path
 import pytest
 
 RAIZ = Path(__file__).resolve().parents[1]
-ARQUIVOS = [RAIZ / "app.py", RAIZ / "charts.py", *sorted((RAIZ / "mcrisk").glob("*.py"))]
+MOTOR = sorted((RAIZ / "mcrisk").glob("*.py"))
+ARQUIVOS = [RAIZ / "app.py", RAIZ / "charts.py", *sorted((RAIZ / "telas").glob("*.py")), *MOTOR]
 
 # Terminacoes que em portugues so existem com acento, mais as palavras comuns.
 SEM_ACENTO = re.compile(
@@ -40,7 +41,7 @@ def _textos(caminho):
             yield no.lineno, no.value
 
 
-@pytest.mark.parametrize("caminho", ARQUIVOS, ids=lambda c: c.name)
+@pytest.mark.parametrize("caminho", ARQUIVOS, ids=lambda c: f"{c.parent.name}/{c.name}")
 def test_texto_de_tela_tem_acento(caminho):
     achados = [
         f"{caminho.name}:{linha}: {m.group(0)}"
@@ -53,13 +54,13 @@ def test_texto_de_tela_tem_acento(caminho):
 
 def test_toda_chave_composta_das_tabelas_tem_rotulo():
     """`iteracoes_ate_convergir` e chave, nao cabecalho de tabela."""
-    app = ast.parse((RAIZ / "app.py").read_text(encoding="utf-8"))
+    comum = ast.parse((RAIZ / "telas" / "comum.py").read_text(encoding="utf-8"))
     colunas = next(
-        ast.literal_eval(no.value) for no in app.body
+        ast.literal_eval(no.value) for no in comum.body
         if isinstance(no, ast.Assign) and getattr(no.targets[0], "id", "") == "COLUNAS"
     )
     faltam = []
-    for caminho in ARQUIVOS[2:]:
+    for caminho in MOTOR:
         for no in ast.walk(ast.parse(caminho.read_text(encoding="utf-8"))):
             if isinstance(no, ast.FunctionDef) and no.name in ("as_records", "as_record"):
                 for d in ast.walk(no):
