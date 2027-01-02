@@ -169,9 +169,13 @@ def mostrar(controles: Controles) -> None:
                         icon="\U0001F6AB",
                     )
 
+                falhos = [f"{r.name}: {r.message}" for r in resultados if not r.converged]
+                if falhos:
+                    st.caption("Fora do ranking — " + "; ".join(falhos))
+
                 escolhida = st.selectbox(
                     "Inspecionar ajuste",
-                    [r.name for r in resultados],
+                    [r.name for r in resultados if r.params],
                     key="ajuste_inspecionar",
                 )
                 r = next(x for x in resultados if x.name == escolhida)

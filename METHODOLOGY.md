@@ -313,7 +313,8 @@ não positivos.
 - `BIC  = k·ln(n) − 2·logL`  (Schwarz, 1978)
 - **Pesos de Akaike:** `w_i = exp(−Δ_i/2) / Σ exp(−Δ_j/2)`
 
-O ranking usa AICc. Os pesos são apresentados como **evidência relativa dentro
+O ranking usa AICc. Ajuste que deixa alguma observação fora do suporte tem
+verossimilhança zero: fica sem AIC, com peso 0, no fim da lista. Os pesos são apresentados como **evidência relativa dentro
 do conjunto testado** — se todas as candidatas forem ruins, o peso alto da
 primeira não significa que ela seja boa (Burnham & Anderson, 2002, §2.9). O app
 diz isso na interface.
