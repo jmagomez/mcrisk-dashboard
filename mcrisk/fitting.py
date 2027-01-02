@@ -176,10 +176,14 @@ def fit_distribution(
         if not np.all(np.isfinite(logpdf)):
             converged = False
             message = (
-                "verossimilhanca infinita em parte da amostra (dados fora do "
+                "verossimilhança não finita em parte da amostra (dados fora do "
                 "suporte do modelo ajustado)"
             )
-        loglik = float(np.sum(logpdf[np.isfinite(logpdf)]))
+        # Uma observacao fora do suporte zera a verossimilhanca do modelo. Ate
+        # 02/01/2027 ela era tirada da soma, e o ajuste que NAO cobre os dados
+        # subia no ranking: uma t(3) com n=40 dava a beta em primeiro, com AICc
+        # 9,1 contra 131,7 da t. Sem verossimilhanca, sem AIC: vai para o fim.
+        loglik = float(np.sum(logpdf)) if converged else float("nan")
     except Exception as e:  # ajuste pode falhar legitimamente
         return FitResult(
             name=dist_key,
@@ -201,9 +205,12 @@ def fit_distribution(
     # graus de liberdade efetivos (loc fixado nao conta)
     k = len(params) - (1 if (dist_key in _POSITIVE_SUPPORT and x.min() > 0) else 0)
     k = max(k, 1)
-    aic = 2 * k - 2 * loglik
-    bic = k * np.log(n) - 2 * loglik
-    aicc = aic + (2 * k * (k + 1)) / (n - k - 1) if n - k - 1 > 0 else float("inf")
+    aic = aicc = bic = float("inf")
+    if converged:
+        aic = 2 * k - 2 * loglik
+        bic = k * np.log(n) - 2 * loglik
+        if n - k - 1 > 0:
+            aicc = aic + (2 * k * (k + 1)) / (n - k - 1)
 
     ks = ks_statistic(x, frozen)
     ad = anderson_darling_statistic(x, frozen)

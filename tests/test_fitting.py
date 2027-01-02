@@ -216,3 +216,18 @@ def test_describe_data_reporta_n_correto():
     x = np.array([1.0, 2.0, np.nan, 4.0])
     d = f.describe_data(x)
     assert d["n"] == 3
+
+
+def test_ajuste_que_nao_cobre_os_dados_nao_lidera_o_ranking():
+    """A beta deixava uma observacao fora do suporte, e ela saia da soma.
+
+    O modelo ficava com AICc 9,1 contra 131,7 da t de Student que gerou os dados.
+    """
+    x = np.random.default_rng(2).standard_t(3, 40)
+    ranking = f.fit_many(x)
+    assert ranking[0].converged
+    for r in ranking:
+        if not r.converged:
+            assert not np.isfinite(r.aicc)
+    pesos = f.akaike_weights(ranking)
+    assert all(w == 0 for w, r in zip(pesos, ranking) if not r.converged)
