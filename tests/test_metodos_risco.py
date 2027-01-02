@@ -536,6 +536,9 @@ def test_ajuste_de_copula_com_dependencia_negativa_recusa_as_positivas():
     b = -a + rng.normal(scale=0.3, size=3_000)
     with pytest.raises(ValueError, match="nenhuma família"):
         copula.fit_copula(a, b, familias=("clayton", "gumbel"))
+    # A frank entrava como vencedora com tau = 0 para estes mesmos dados.
+    with pytest.raises(ValueError, match="use gaussian ou t"):
+        copula.fit_copula(a, b)
 
 
 def test_media_fora_da_diagonal_e_a_dispersao_medem_o_que_se_perde():

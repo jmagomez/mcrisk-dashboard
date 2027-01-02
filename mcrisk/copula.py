@@ -529,10 +529,14 @@ def fit_copula(
         if fam not in ARQUIMEDIANAS:
             raise ValueError(f"família inválida: {fam!r}; use de {ARQUIMEDIANAS}")
         lo, hi = LIMITES_THETA[fam]
-        if tau_amostral <= 0 and fam in ("clayton", "gumbel"):
+        if tau_amostral <= 0:
+            # Vale tambem para a frank: a familia admite theta negativo, mas
+            # LIMITES_THETA so cobre o positivo. Sem esta guarda ela batia no
+            # limite e voltava como "vencedora" independente (tau = 0) de dados
+            # com tau = -0,59.
             avisos_gerais.append(
-                f"tau amostral = {br(tau_amostral, '.3f')} (não positivo): {fam} só "
-                f"representa dependência positiva e foi descartada."
+                f"tau amostral = {br(tau_amostral, '.3f')} (não positivo): {fam}, neste "
+                f"módulo, só representa dependência positiva e foi descartada."
             )
             continue
 
@@ -555,7 +559,8 @@ def fit_copula(
     if not out:
         raise ValueError(
             "nenhuma família arquimediana pode ser ajustada a estes dados "
-            f"(tau amostral = {br(tau_amostral, '.3f')})"
+            f"(tau amostral = {br(tau_amostral, '.3f')}); para dependência negativa, "
+            f"use gaussian ou t"
         )
     out.sort(key=lambda r: r.aic)
     return out
